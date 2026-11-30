@@ -52,9 +52,6 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:14px;
 .setup{text-align:center;padding:28px 20px}.setup h2{margin:0 0 8px;font-size:20px}.setup p{color:var(--mute);margin:0 auto 16px;max-width:52ch}
 code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:13px}
 ol{padding-left:1.2em;margin:6px 0}li{margin:4px 0}
-.stp{display:flex;gap:12px;align-items:flex-start;padding:10px 0}.stp+.stp{border-top:1px solid var(--line)}.stp p{margin:2px 0 0;color:var(--mute);font-size:14px}
-a.btn{text-decoration:none;display:inline-block}
-.kl{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px}.kl+.kl{border-top:1px solid var(--line)}
 @media(max-width:520px){.row.s{flex-direction:column;align-items:stretch}}
 </style>
 </head>
@@ -65,7 +62,7 @@ a.btn{text-decoration:none;display:inline-block}
     <h1>Austeilen</h1>
     <span class="pill" id="where" title="ByCS-Drive-Ordner ändern">Kein Ordner gewählt</span>
   </header>
-  <nav id="nav" hidden><button data-v="a" class="on">Austeilen</button><button data-v="o">Ordner</button><button data-v="k">Klasse</button><button data-v="h">Hilfe</button></nav>
+  <nav id="nav" hidden><button data-v="a" class="on">Austeilen</button><button data-v="o">Ordner</button><button data-v="h">Hilfe</button></nav>
   <main id="m"></main>
 </div>
 
@@ -192,7 +189,6 @@ function setupView(kind) {
   $('#nav').hidden = true;
   const m = $('#m');
   if (!hasFS) {
-    if (!location.hash) { location.replace('start.html' + location.search); return; }   // iPad & Co.: Weg über ByCS-Drive
     m.innerHTML = `<div class="card setup"><h2>Bitte in Edge oder Chrome öffnen</h2><p>Dieser Browser kann nicht auf Ordner zugreifen. Öffne die Datei in <b>Microsoft Edge</b> oder <b>Google Chrome</b> am PC.</p></div>`;
     return;
   }
@@ -452,33 +448,6 @@ VIEWS.o = async () => {
   };
 };
 
-/* ---------- Klasse: Schüler-Spaces anlegen (läuft in ByCS-Drive im Browser) ---------- */
-const DRIVE_URL = 'https://7743.drive.bycs.de';
-const BM_URL = 'https://manukrause-netizen.github.io/austeilen/lesezeichen.html';
-VIEWS.k = async () => {
-  const m = $('#m');
-  m.innerHTML = '<div class="card hint">Lade Klassen …</div>';
-  try { await loadClasses(); } catch (e) {}
-  const list = classes.length
-    ? classes.map(c => `<div class="kl"><b>${esc(c.name)}</b><span class="hint" style="margin:0">${c.students.length} Schüler</span></div>`).join('')
-    : '<div class="hint" style="padding:8px">Noch keine Schüler-Spaces in deinem Ordner.</div>';
-  m.innerHTML = `
-  <div class="card"><div class="st"><span class="num">1</span>Schüler-Spaces in ByCS-Drive anlegen</div>
-    <div class="hint" style="margin:0 0 6px">Neue Spaces und Berechtigungen vergibt ByCS nur im Browser, mit deiner Anmeldung. Das erledigt das Lesezeichen „Austeilen“ in ByCS-Drive.</div>
-    <div class="stp"><span class="num">a</span><div><b>ByCS-Drive öffnen</b><p>Mit deinem ByCS-Konto anmelden.</p><a class="btn" style="margin-top:8px" href="${DRIVE_URL}" target="_blank" rel="noopener">ByCS-Drive öffnen ↗</a></div></div>
-    <div class="stp"><span class="num">b</span><div><b>Lesezeichen „Austeilen“ anklicken → Reiter „Klasse“</b><p>Klasse eintragen (z. B. <code>9b</code>), Klasse suchen → <i>alle einzeln</i>, Lehrkräfte entfernen, <i>Spaces anlegen</i>. Die Fächerordner werden gleich mit angelegt.</p><p>Noch kein Lesezeichen? <a href="${BM_URL}" target="_blank" rel="noopener">Hier einrichten ↗</a></p></div></div>
-    <div class="stp"><span class="num">c</span><div><b>Rechte prüfen</b><p>Im Reiter „Rechte“ siehst du, wer in welchem Space ist, und kannst weitere Lehrkräfte aufnehmen.</p></div></div>
-  </div>
-  <div class="card"><div class="st"><span class="num">2</span>Hier weitermachen</div>
-    <div class="hint" style="margin:0 0 8px">Sobald der ByCS-Drive-Client die neuen Spaces synchronisiert hat, erscheinen sie in deinem Ordner <code>${esc((root && root.name) || 'bycsdrive')}</code>. Falls nicht: im Client unter den Spaces den neuen Space zur Synchronisation hinzufügen.</div>
-    <div class="box" style="max-height:none">${list}</div>
-    <div class="row" style="margin-top:10px"><button class="btn alt" id="kre">Neu laden</button><button class="btn alt" id="kord">Ordner ergänzen</button><button class="btn" id="kaus">Austeilen</button></div>
-  </div>`;
-  $('#kre').onclick = () => VIEWS.k();
-  $('#kord').onclick = () => show('o');
-  $('#kaus').onclick = () => show('a');
-};
-
 /* ---------- Hilfe ---------- */
 VIEWS.h = () => {
   $('#m').innerHTML = `
@@ -488,7 +457,7 @@ VIEWS.h = () => {
     <li>Die Schüler sehen die Datei in ihrem Space und bearbeiten sie direkt, z. B. mit dem Stift am iPad.</li></ol></div>
   <div class="card"><div class="st">Klassen</div>
     <p style="margin:0">Die App erkennt eine Klasse am Namen der Schüler-Spaces: <code>9b – Anna Muster</code>. Alles vor „ – “ ist die Klasse.</p>
-    <p class="hint">Neue Schüler-Spaces anlegen und Berechtigungen vergeben geht nur im Browser in ByCS-Drive – der Reiter <b>Klasse</b> führt dich Schritt für Schritt hin. Danach erscheinen die Spaces hier, sobald der Client sie synchronisiert hat.</p></div>
+    <p class="hint">Neue Schüler-Spaces anlegen und Berechtigungen vergeben geht nur im Browser in ByCS-Drive (Werkzeug „Austeilen“ → Reiter „Klasse“ und „Rechte“). Danach erscheinen sie hier automatisch, sobald der Client sie synchronisiert hat.</p></div>
   <div class="card"><div class="st">Gut zu wissen</div>
     <ol><li>Was ein Schüler schon hat, wird übersprungen – Schülerarbeiten werden nie überschrieben (außer du hakst es unter „Optionen“ an).</li>
     <li>Bilder werden zu PDF umgewandelt – auf deinem PC, ohne fremde Server.</li>
