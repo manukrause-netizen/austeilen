@@ -14,6 +14,14 @@ ol{text-align:left;margin:10px auto;max-width:440px;padding-left:1.2em}
 <div class="c">
   <svg width="48" height="48" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><path d="M18 22h28M18 32h28M18 42h18" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M44 38l6 6-6 6" stroke="#ffe600" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div id="wait"><h1>ByCS-Drive wird geöffnet …</h1><p>Das Austeil-Werkzeug erscheint, sobald du angemeldet bist.</p></div>
+  <div id="ipad" hidden>
+    <h1>Austeilen auf dem iPad</h1>
+    <p>Auf dem iPad läuft das Werkzeug direkt in ByCS-Drive – über den Favoriten „Austeilen“ in <b>Safari</b>.</p>
+    <ol><li><b>Einmalig:</b> Favoriten „Austeilen“ in Safari einrichten.</li><li>ByCS-Drive in Safari öffnen und anmelden.</li><li>Favoritenleiste → <b>Austeilen</b> antippen.</li></ol>
+    <a class="b" id="go2" href="https://7743.drive.bycs.de/">ByCS-Drive öffnen</a>
+    <a class="b alt" href="lesezeichen.html">Favoriten einrichten</a>
+    <p style="font-size:14px">Edge und Chrome auf dem iPad führen solche Favoriten nicht zuverlässig aus. Öffne diese Seite deshalb in Safari, falls nichts passiert.</p>
+  </div>
   <div id="noext" hidden>
     <h1>Erweiterung „Austeilen“ fehlt</h1>
     <p>Damit sich das Werkzeug automatisch über ByCS-Drive öffnet, braucht dieser Browser die Erweiterung „Austeilen für ByCS-Drive“ (Edge oder Chrome am PC).</p>
@@ -27,9 +35,15 @@ ol{text-align:left;margin:10px auto;max-width:440px;padding-left:1.2em}
 {
   const host = new URLSearchParams(location.search).get('host');
   if (host && /^[a-z0-9-]+\.drive\.bycs\.de$/.test(host)) document.getElementById('go').href = 'https://' + host + '/';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) {
+    document.getElementById('go2').href = document.getElementById('go').href;
+    document.getElementById('wait').hidden = true;
+    document.getElementById('ipad').hidden = false;
+  }
   // Die Erweiterung leitet sofort weiter. Passiert nichts, ist sie nicht installiert.
   setTimeout(() => {
-    if (document.documentElement.dataset.austeilenExt) return;
+    if (ios || document.documentElement.dataset.austeilenExt) return;
     document.getElementById('wait').hidden = true;
     document.getElementById('noext').hidden = false;
   }, 1200);

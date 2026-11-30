@@ -192,6 +192,7 @@ function setupView(kind) {
   $('#nav').hidden = true;
   const m = $('#m');
   if (!hasFS) {
+    if (!location.hash) { location.replace('start.html' + location.search); return; }   // iPad & Co.: Weg über ByCS-Drive
     m.innerHTML = `<div class="card setup"><h2>Bitte in Edge oder Chrome öffnen</h2><p>Dieser Browser kann nicht auf Ordner zugreifen. Öffne die Datei in <b>Microsoft Edge</b> oder <b>Google Chrome</b> am PC.</p></div>`;
     return;
   }
