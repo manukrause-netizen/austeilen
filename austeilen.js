@@ -128,6 +128,7 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
 .drop.hot{border-color:var(--blue);color:var(--blue)}
 .bar{height:4px;border-radius:2px;background:var(--fill);margin-top:16px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
 .ok{color:var(--green)}.err{color:var(--red)}.sub{color:var(--sub);font-size:15px}
+#files input.t{min-width:0}
 .empty{padding:14px 16px;color:var(--sub);font-size:15px}
 </style>
 <div class="dim"></div>
@@ -172,6 +173,7 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
       <div class="drop" id="drop">Dateien hierher ziehen oder <button class="act">auswählen</button></div>
       <input type="file" id="fi" multiple hidden>
       <div class="list" id="files" style="margin-top:8px"></div>
+      <p class="foot" id="fhint" hidden>Namen antippen zum Ändern – so heißt die Datei dann bei den Schülern.</p>
       <h3>An</h3><div class="list">${classRow('cls')}</div>
       <h3>In Ordner</h3>
       <div class="list"><div class="row"><span>Ordner</span><select id="ziel"><option>lade …</option></select></div>
@@ -190,12 +192,16 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
     $('#go').onclick = austeilen;
     renderFiles(); loadZiel(); update();
   };
-  const add = fs => { fs.forEach(f => { files = files.filter(x => x.name !== f.name); files.push(f); }); renderFiles(); update(); };
+  // Jede Datei: { f: Datei, base: Name ohne Endung (bearbeitbar), ext: Endung }
+  const split = n => { const i = n.lastIndexOf('.'); return i > 0 ? [n.slice(0, i), n.slice(i)] : [n, '']; };
+  const fname = x => (clean(x.base) || split(x.f.name)[0]) + x.ext;
+  const add = fs => { fs.forEach(f => { files = files.filter(x => x.f.name !== f.name); const [base, ext] = split(f.name); files.push({ f, base, ext }); }); renderFiles(); update(); };
   function renderFiles() {
     const box = $('#files'); if (!box) return;
-    box.hidden = !files.length;
-    box.innerHTML = files.map((f, i) => `<div class="row"><button class="minus" data-i="${i}">−</button><span>${esc(f.name)}</span><span class="val">${Math.ceil(f.size / 1024)} KB</span></div>`).join('');
+    box.hidden = $('#fhint').hidden = !files.length;
+    box.innerHTML = files.map((x, i) => `<div class="row"><button class="minus" data-i="${i}">−</button><input class="t" data-i="${i}" value="${esc(x.base)}" placeholder="${esc(split(x.f.name)[0])}" title="Dateiname ändern"><span class="val">${esc(x.ext)}</span></div>`).join('');
     box.querySelectorAll('.minus').forEach(b => b.onclick = () => { files.splice(+b.dataset.i, 1); renderFiles(); update(); });
+    box.querySelectorAll('input').forEach(inp => inp.oninput = () => { files[inp.dataset.i].base = inp.value; update(); });
   }
   async function loadZiel() {
     const sel = $('#ziel'), first = pupils(klasse)[0];
@@ -221,7 +227,7 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
     b.textContent = n ? `An ${n} Schüler austeilen` : 'Austeilen';
     b.disabled = !n || !files.length;
     $('#bsp').textContent = nummer
-      ? `Die Dateien bekommen die nächste freie Nummer im Ordner, z. B. „03 ${files[0]?.name || 'Arbeitsblatt.pdf'}“. Schon ausgeteilte Dateien werden übersprungen.`
+      ? `Die Dateien bekommen die nächste freie Nummer im Ordner, z. B. „03 ${files[0] ? fname(files[0]) : 'Arbeitsblatt.pdf'}“. Schon ausgeteilte Dateien werden übersprungen.`
       : 'Dateien behalten ihren Namen. Schon vorhandene Dateien werden übersprungen.';
   }
   async function austeilen() {
@@ -237,16 +243,16 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
       names.forEach(n => { const m = numbered(n); if (m) max = Math.max(max, +m[1]); });
     }
     // Nur Dateien nummerieren, die mindestens ein Schüler noch nicht hat
-    const neu = files.filter(f => kids.some(s => !have.get(s.id).has(f.name)));
+    const neu = files.map(x => ({ f: x.f, base: fname(x) })).filter(x => kids.some(s => !have.get(s.id).has(x.base)));
     const width = Math.max(2, String(max + neu.length).length);
-    const target = neu.map((f, i) => ({ f, name: nummer ? `${pad(max + 1 + i, width)} ${f.name}` : f.name }));
+    const target = neu.map((x, i) => ({ f: x.f, base: x.base, name: nummer ? `${pad(max + 1 + i, width)} ${x.base}` : x.base }));
     // 2. Hochladen
     let done = 0, ok = 0, bad = 0;
     for (const s of kids) {
       try {
         if (dir) await mkdirs(s, dir);
         let n = 0;
-        for (const t of target) if (!have.get(s.id).has(t.f.name) && !have.get(s.id).has(t.name)) { await put(s, (dir ? dir + '/' : '') + t.name, t.f); n++; }
+        for (const t of target) if (!have.get(s.id).has(t.base) && !have.get(s.id).has(t.name)) { await put(s, (dir ? dir + '/' : '') + t.name, t.f); n++; }
         line(log, `${pupilName(s)} – ${n ? n + ' Datei(en)' : 'schon vorhanden'}`, n ? '' : 'sub'); ok++;
       } catch (e) { line(log, `${pupilName(s)} – ${e.message}`, 'err'); bad++; }
       bar.style.width = (++done / kids.length * 100) + '%';
