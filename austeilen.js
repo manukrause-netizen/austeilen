@@ -67,6 +67,30 @@
     throw new Error('Berechtigung abgelehnt: ' + last);
   }
 
+  /* ---------- Bild → PDF (eine A4-Seite, läuft ohne Zusatzbausteine) ---------- */
+  async function imageToPdf(file) {
+    let img; try { img = await createImageBitmap(file); } catch {
+      img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Bild lässt sich nicht öffnen')); i.src = URL.createObjectURL(file); });
+    }
+    const k = Math.min(1, 2400 / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+    const jpg = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', .9))).arrayBuffer());
+    const [PW, PH] = w > h ? [841.89, 595.28] : [595.28, 841.89], m = 20, sc = Math.min((PW - 2 * m) / w, (PH - 2 * m) / h);
+    const dw = w * sc, dh = h * sc, draw = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${((PW - dw) / 2).toFixed(2)} ${((PH - dh) / 2).toFixed(2)} cm /I Do Q`;
+    const te = new TextEncoder(), parts = [], off = []; let len = 0;
+    const add = x => { const b = typeof x === 'string' ? te.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, body, stream) => { off[n] = len; add(`${n} 0 obj\n${body}`); if (stream) { add('\nstream\n'); add(stream); add('\nendstream'); } add('\nendobj\n'); };
+    add('%PDF-1.4\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /I 4 0 R >> >> /Contents 5 0 R >>`);
+    obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+    obj(5, `<< /Length ${draw.length} >>`, draw);
+    const x = len; add(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(off[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
   /* ---------- Klassen & Ordnerstruktur ---------- */
   let all = [];
   const classes = () => [...new Set(all.map(s => s.name.split(SEP)[0]).filter((c, i) => all[i].name.includes(SEP)))]
@@ -77,9 +101,10 @@
   const FAECHER = ['Mathematik', 'Deutsch', 'Englisch', 'Informatik', 'Religion-Ethik', 'GPG', 'NT', 'Kunst', 'Musik', 'ES', 'TE', 'WiB'];
   const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('austeilen.' + k)) ?? d; } catch { return d; } },
                   set: (k, v) => { try { localStorage.setItem('austeilen.' + k, JSON.stringify(v)); } catch {} } };
-  let tree = store.get('ordner', FAECHER.map(name => ({ name, kids: [] })));
+  const node = n => typeof n === 'string' ? { name: n, kids: [] } : { name: n.name || '', kids: (n.kids || []).map(node) };   // alte Speicherform übernehmen
+  let tree = store.get('ordner', FAECHER).map(node);
   const clean = n => n.trim().replace(/[\\/:*?"<>|]/g, '-');
-  const paths = () => tree.flatMap(f => clean(f.name) ? [clean(f.name), ...f.kids.map(clean).filter(Boolean).map(k => clean(f.name) + '/' + k)] : []);
+  const paths = (ns = tree, pre = '') => ns.flatMap(n => clean(n.name) ? [pre + clean(n.name), ...paths(n.kids, pre + clean(n.name) + '/')] : []);
 
   /* ---------- Oberfläche ---------- */
   const host = document.createElement('div');
@@ -110,11 +135,14 @@ h3{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.02em
 .row{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 16px;position:relative}
 .row+.row:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
 .row.in{padding-left:44px}.row.in:before{left:44px}
+#tree .row:before{left:0}
 .row>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .val{color:var(--sub);flex:none!important}
 button{background:none;border:0;cursor:pointer;color:var(--blue);padding:0}
 button:disabled{opacity:.35;cursor:default}
 .act{color:var(--blue)}.del{color:var(--red)}
+.plus{flex:none;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:18px;line-height:20px}
+.chev{flex:none;width:14px;color:var(--sub);font-size:13px}
 .minus{flex:none;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:18px;line-height:20px}
 select,input{border:0;background:none;outline:none;min-width:0}
 select{flex:1;text-align:right;text-align-last:right;color:var(--sub);-webkit-appearance:none;appearance:none;cursor:pointer}
@@ -166,17 +194,19 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
   }
 
   /* ---------- 1 · Austeilen ---------- */
-  let files = [], ziel = store.get('ziel', ''), nummer = store.get('nummer', true);
+  let files = [], ziel = store.get('ziel', ''), nummer = store.get('nummer', true), pdfImg = store.get('pdf', true);
   VIEWS.a = async () => {
     main.innerHTML = `
       <h3>Dateien</h3>
       <div class="drop" id="drop">Dateien hierher ziehen oder <button class="act">auswählen</button></div>
       <input type="file" id="fi" multiple hidden>
       <div class="list" id="files" style="margin-top:8px"></div>
-      <p class="foot" id="fhint" hidden>Namen antippen zum Ändern – so heißt die Datei dann bei den Schülern.</p>
+      <div class="list" id="pdfRow" style="margin-top:8px" hidden><div class="row"><span>Bilder als PDF austeilen</span><input type="checkbox" class="sw" id="pdf"${pdfImg ? ' checked' : ''}></div></div>
+      <p class="foot" id="fhint" hidden>Namen antippen zum Ändern – so heißt die Datei dann bei den Schülern. Word, Excel &amp; Co. vorher mit <a href="https://claude.ai/artifact/3zAnfo6jV8zyZcE8WgRez6" target="_blank" rel="noopener" style="color:var(--blue)">In PDF umwandeln</a> in PDF verwandeln.</p>
       <h3>An</h3><div class="list">${classRow('cls')}</div>
       <h3>In Ordner</h3>
       <div class="list"><div class="row"><span>Ordner</span><select id="ziel"><option>lade …</option></select></div>
+        <div class="row" id="zielPfad" style="min-height:0;padding-top:0;color:var(--sub);font-size:14px"></div>
         <div class="row"><span>Fortlaufend nummerieren</span><input type="checkbox" class="sw" id="num"${nummer ? ' checked' : ''}></div></div>
       <p class="foot" id="bsp"></p>
       <button class="big" id="go"></button>`;
@@ -188,33 +218,38 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
     drop.ondrop = e => { e.preventDefault(); drop.classList.remove('hot'); add([...e.dataTransfer.files]); };
     bindClass('cls', () => { loadZiel(); update(); });
     $('#ziel').onchange = () => { ziel = $('#ziel').value; store.set('ziel', ziel); update(); };
+    $('#pdf').onchange = () => { pdfImg = $('#pdf').checked; store.set('pdf', pdfImg); renderFiles(); update(); };
     $('#num').onchange = () => { nummer = $('#num').checked; store.set('nummer', nummer); update(); };
     $('#go').onclick = austeilen;
     renderFiles(); loadZiel(); update();
   };
   // Jede Datei: { f: Datei, base: Name ohne Endung (bearbeitbar), ext: Endung }
   const split = n => { const i = n.lastIndexOf('.'); return i > 0 ? [n.slice(0, i), n.slice(i)] : [n, '']; };
-  const fname = x => (clean(x.base) || split(x.f.name)[0]) + x.ext;
+  const IMG = /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i;
+  const asPdf = x => pdfImg && IMG.test(x.f.name);
+  const fname = x => (clean(x.base) || split(x.f.name)[0]) + (asPdf(x) ? '.pdf' : x.ext);
   const add = fs => { fs.forEach(f => { files = files.filter(x => x.f.name !== f.name); const [base, ext] = split(f.name); files.push({ f, base, ext }); }); renderFiles(); update(); };
   function renderFiles() {
     const box = $('#files'); if (!box) return;
     box.hidden = $('#fhint').hidden = !files.length;
-    box.innerHTML = files.map((x, i) => `<div class="row"><button class="minus" data-i="${i}">−</button><input class="t" data-i="${i}" value="${esc(x.base)}" placeholder="${esc(split(x.f.name)[0])}" title="Dateiname ändern"><span class="val">${esc(x.ext)}</span></div>`).join('');
+    box.innerHTML = files.map((x, i) => `<div class="row"><button class="minus" data-i="${i}">−</button><input class="t" data-i="${i}" value="${esc(x.base)}" placeholder="${esc(split(x.f.name)[0])}" title="Dateiname ändern"><span class="val">${asPdf(x) ? '.pdf' : esc(x.ext)}</span></div>`).join('');
+    $('#pdfRow').hidden = !files.some(x => IMG.test(x.f.name));
     box.querySelectorAll('.minus').forEach(b => b.onclick = () => { files.splice(+b.dataset.i, 1); renderFiles(); update(); });
     box.querySelectorAll('input').forEach(inp => inp.oninput = () => { files[inp.dataset.i].base = inp.value; update(); });
   }
   async function loadZiel() {
     const sel = $('#ziel'), first = pupils(klasse)[0];
-    let found = [];
-    if (first) {   // vorhandene Ordner beim ersten Schüler (2 Ebenen)
-      for (const d of (await ls(first)).filter(e => e.dir)) {
-        found.push(d.name);
-        (await ls(first, d.name)).filter(e => e.dir).forEach(e => found.push(d.name + '/' + e.name));
-      }
-    }
-    const list = [...new Set([...paths(), ...found])].sort((a, b) => a.localeCompare(b, 'de'));
+    const found = [];
+    const scan = async (p, depth) => { for (const d of (await ls(first, p)).filter(e => e.dir)) { const q = (p ? p + '/' : '') + d.name; found.push(q); if (depth < 4) await scan(q, depth + 1); } };
+    if (first) await scan('', 1);   // vorhandene Ordner beim ersten Schüler (bis 4 Ebenen)
+    // Struktur zuerst, dann vorhandene Ordner – jeweils direkt unter ihrem Elternordner
+    const every = [...new Set([...paths(), ...found])], list = [];
+    const put = p => { if (list.includes(p)) return; const up = p.split('/').slice(0, -1).join('/'); if (up) put(up); list.push(p); };
+    every.forEach(put);
+    const order = []; const walk = pre => list.filter(p => p.split('/').slice(0, -1).join('/') === pre).forEach(p => { order.push(p); walk(p); });
+    walk('');
     if (!sel.isConnected) return;
-    sel.innerHTML = opts([['', 'Oberste Ebene'], ...list.map(p => [p, p.replace('/', ' › ')])], ziel);
+    sel.innerHTML = opts([['', 'Oberste Ebene'], ...order.map(p => [p, '\u2003'.repeat(p.split('/').length - 1) + p.split('/').pop()])], ziel);
     if (sel.value !== ziel) { ziel = sel.value; }
     update();
   }
@@ -224,6 +259,7 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
   function update() {
     const b = $('#go'); if (!b) return;
     const n = pupils(klasse).length;
+    const zp = $('#zielPfad'); if (zp) { zp.textContent = ziel ? ziel.split('/').join(' › ') : ''; zp.hidden = !ziel.includes('/'); }
     b.textContent = n ? `An ${n} Schüler austeilen` : 'Austeilen';
     b.disabled = !n || !files.length;
     $('#bsp').textContent = nummer
@@ -243,16 +279,17 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
       names.forEach(n => { const m = numbered(n); if (m) max = Math.max(max, +m[1]); });
     }
     // Nur Dateien nummerieren, die mindestens ein Schüler noch nicht hat
-    const neu = files.map(x => ({ f: x.f, base: fname(x) })).filter(x => kids.some(s => !have.get(s.id).has(x.base)));
+    const neu = files.map(x => ({ f: x.f, base: fname(x), pdf: asPdf(x) })).filter(x => kids.some(s => !have.get(s.id).has(x.base)));
     const width = Math.max(2, String(max + neu.length).length);
-    const target = neu.map((x, i) => ({ f: x.f, base: x.base, name: nummer ? `${pad(max + 1 + i, width)} ${x.base}` : x.base }));
+    const target = neu.map((x, i) => ({ f: x.f, base: x.base, pdf: x.pdf, name: nummer ? `${pad(max + 1 + i, width)} ${x.base}` : x.base }));
+    for (const t of target) if (t.pdf) try { t.f = await imageToPdf(t.f); } catch (e) { line(log, `${t.base}: ${e.message}`, 'err'); t.skip = 1; }
     // 2. Hochladen
     let done = 0, ok = 0, bad = 0;
     for (const s of kids) {
       try {
         if (dir) await mkdirs(s, dir);
         let n = 0;
-        for (const t of target) if (!have.get(s.id).has(t.base) && !have.get(s.id).has(t.name)) { await put(s, (dir ? dir + '/' : '') + t.name, t.f); n++; }
+        for (const t of target) if (!t.skip && !have.get(s.id).has(t.base) && !have.get(s.id).has(t.name)) { await put(s, (dir ? dir + '/' : '') + t.name, t.f); n++; }
         line(log, `${pupilName(s)} – ${n ? n + ' Datei(en)' : 'schon vorhanden'}`, n ? '' : 'sub'); ok++;
       } catch (e) { line(log, `${pupilName(s)} – ${e.message}`, 'err'); bad++; }
       bar.style.width = (++done / kids.length * 100) + '%';
@@ -266,24 +303,31 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
     const save = () => store.set('ordner', tree);
     main.innerHTML = `
       <h3>Ordnerstruktur</h3><div class="list" id="tree"></div>
-      <p class="foot">Name antippen zum Ändern. Gespeichert wird automatisch auf diesem Gerät.</p>
+      <p class="foot">Name antippen zum Ändern · <b style="color:var(--green)">+</b> legt darin einen Unterordner an – beliebig viele Ebenen · ▾ klappt ein. Gespeichert wird auf diesem Gerät.</p>
       <h3>Anlegen in</h3><div class="list">${classRow('cls')}</div>
       <p class="foot">Es werden nur fehlende Ordner ergänzt. Nichts wird gelöscht oder umbenannt.</p>
       <button class="big" id="go"></button>`;
+    const zu = new WeakSet();   // eingeklappte Ordner
+    const at = id => { const ix = id.split('.').map(Number); let arr = tree; ix.slice(0, -1).forEach(i => arr = arr[i].kids); const i = ix.at(-1); return { arr, n: arr[i], i }; };
     const render = focus => {
-      $('#tree').innerHTML = tree.map((f, i) => `
-        <div class="row"><button class="minus" data-f="${i}">−</button><input class="t" data-f="${i}" value="${esc(f.name)}" placeholder="Fach" style="font-weight:600"></div>
-        ${f.kids.map((k, j) => `<div class="row in"><button class="minus" data-f="${i}" data-k="${j}">−</button><input class="t" data-f="${i}" data-k="${j}" value="${esc(k)}" placeholder="Unterordner"></div>`).join('')}
-        <div class="row in"><button class="act" style="font-size:15px" data-add="${i}">Unterordner hinzufügen</button></div>`).join('')
-        + '<div class="row"><button class="act" id="addF">Fach hinzufügen</button></div>';
-      $('#tree').querySelectorAll('input').forEach(inp => inp.oninput = () => {
-        const f = tree[inp.dataset.f]; inp.dataset.k ? f.kids[inp.dataset.k] = inp.value : f.name = inp.value; save(); count();
+      const rows = (ns, pre, d) => ns.map((n, i) => {
+        const id = pre + i, open = !zu.has(n), has = n.kids.length;
+        return `<div class="row" style="padding-left:${10 + d * 22}px">
+          <button class="chev" data-t="${id}" ${has ? '' : 'disabled style="visibility:hidden"'}>${open ? '▾' : '▸'}</button>
+          <button class="minus" data-del="${id}">−</button>
+          <input class="t" data-id="${id}" value="${esc(n.name)}" placeholder="${d ? 'Unterordner' : 'Fach'}"${d ? '' : ' style="font-weight:600"'}>
+          <button class="plus" data-add="${id}" title="Unterordner anlegen">+</button></div>` + (open ? rows(n.kids, id + '.', d + 1) : '');
+      }).join('');
+      $('#tree').innerHTML = rows(tree, '', 0) + '<div class="row"><button class="act" id="addF">Fach hinzufügen</button></div>';
+      $('#tree').querySelectorAll('input').forEach(inp => inp.oninput = () => { at(inp.dataset.id).n.name = inp.value; save(); count(); });
+      $('#tree').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+        const { arr, n, i } = at(b.dataset.del), sub = paths(n.kids).length;
+        if (sub && !confirm(`„${n.name || 'Ordner'}“ mit ${sub} Unterordner(n) aus der Struktur nehmen? Bei den Schülern wird nichts gelöscht.`)) return;
+        arr.splice(i, 1); save(); render(); count();
       });
-      $('#tree').querySelectorAll('.minus').forEach(b => b.onclick = () => {
-        b.dataset.k ? tree[b.dataset.f].kids.splice(b.dataset.k, 1) : tree.splice(b.dataset.f, 1); save(); render(); count();
-      });
-      $('#tree').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { tree[b.dataset.add].kids.push(''); save(); render(`input[data-f="${b.dataset.add}"][data-k="${tree[b.dataset.add].kids.length - 1}"]`); });
-      $('#addF').onclick = () => { tree.push({ name: '', kids: [] }); save(); render(`input[data-f="${tree.length - 1}"]:not([data-k])`); };
+      $('#tree').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const { n } = at(b.dataset.t); zu.has(n) ? zu.delete(n) : zu.add(n); render(); });
+      $('#tree').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const { n } = at(b.dataset.add); zu.delete(n); n.kids.push({ name: '', kids: [] }); save(); render(`input[data-id="${b.dataset.add}.${n.kids.length - 1}"]`); });
+      $('#addF').onclick = () => { tree.push({ name: '', kids: [] }); save(); render(`input[data-id="${tree.length - 1}"]`); };
       if (focus) $('#tree').querySelector(focus)?.focus();
     };
     const count = () => { const n = pupils(klasse).length, b = $('#go'); b.textContent = `${paths().length} Ordner bei ${n} Schülern anlegen`; b.disabled = !n || !paths().length; };

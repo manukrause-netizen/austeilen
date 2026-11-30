@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In PDF umwandeln</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPiA8cmVjdCByeD0iMCIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xNTcgNzAwIEEzNTUgMzU1IDAgMCAxIDg2NyA3MDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VlZjBmMiIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMTc0IiBjeT0iNTkwIiByPSI2MiIgZmlsbD0iI2IyNWE1ZiIvPjxjaXJjbGUgY3g9IjMyNCIgY3k9IjM5OSIgcj0iNjIiIGZpbGw9IiNmMmNmNWIiLz48Y2lyY2xlIGN4PSI3MDAiIGN5PSIzOTkiIHI9IjYyIiBmaWxsPSIjYjliZmM0Ii8+PGNpcmNsZSBjeD0iODUwIiBjeT0iNTkwIiByPSI2MiIgZmlsbD0iIzY2YTU5MCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNjYpIj4gPHBhdGggZD0iTTQzMiAzMDAgaDEyMCBsNjAgNjAgdjE5MCBhMjIgMjIgMCAwIDEgLTIyIDIyIGgtMTU4IGEyMiAyMiAwIDAgMSAtMjIgLTIyIHYtMjI4IGEyMiAyMiAwIDAgMSAyMiAtMjJ6IiBmaWxsPSIjM2Y3YTY2Ii8+IDxwYXRoIGQ9Ik01NTIgMzAwIGw2MCA2MCBoLTQ0IGExNiAxNiAwIDAgMSAtMTYgLTE2eiIgZmlsbD0iIzY2YTU5MCIvPiA8cmVjdCB4PSI0MzAiIHk9IjQzMCIgd2lkdGg9IjE2NCIgaGVpZ2h0PSI3MCIgcng9IjEyIiBmaWxsPSIjYjI1YTVmIi8+IDx0ZXh0IHg9IjUxMiIgeT0iNDgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTGliZXJhdGlvbiBTYW5zIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjUwIiBmaWxsPSIjZmZmIj5QREY8L3RleHQ+IDwvZz4gPHJlY3QgeD0iMjEyIiB5PSI3NjAiIHdpZHRoPSI2MDAiIGhlaWdodD0iOTYiIHJ4PSI0OCIgZmlsbD0iIzNmN2E2NiIvPiA8dGV4dCB4PSI1MTIiIHk9IjgzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkxpYmVyYXRpb24gU2FucyIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSI3NCIgZmlsbD0iI2ZmZiI+SW4gUERGPC90ZXh0Pjwvc3ZnPg==">
+<style>
+/* VOICE: ruhig, sachlich – ein Werkzeug fürs Lehrerzimmer
+   IDEA: Kopierer – Dateien rein, PDF raus
+   PICTURE: die Dateiliste selbst, jede Zeile mit Status
+   COLOUR and TYPE: iOS-Grau, JPW-Grün als Aktion, Systemschrift
+   LAYOUT: eine Spalte, gruppierte Listen, großer Knopf unten */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--fill:light-dark(#e9e9eb,#2c2c2e);--sep:light-dark(rgba(60,60,67,.18),rgba(84,84,88,.6));
+  --ink:light-dark(#000,#fff);--sub:light-dark(rgba(60,60,67,.6),rgba(235,235,245,.6));--acc:light-dark(#3f7a66,#66a590);--red:light-dark(#b25a5f,#e07a7f);--ok:light-dark(#3f7a66,#66a590)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:40px 20px 64px}
+.app{display:flex;align-items:center;gap:16px}
+.app img{width:72px;height:72px;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.1}
+.lead{color:var(--sub);margin:2px 0 0}
+h2{font-size:13px;font-weight:400;color:var(--sub);text-transform:uppercase;letter-spacing:.02em;margin:28px 16px 7px}
+.list{background:var(--card);border-radius:10px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;min-height:48px;padding:8px 16px;position:relative}
+.row+.row:before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.row .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{flex:none;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--fill);color:var(--sub);text-transform:uppercase}
+.st{flex:none;font-size:14px;color:var(--sub);white-space:nowrap}.st.ok{color:var(--ok)}.st.err{color:var(--red)}
+.minus{flex:none;width:22px;height:22px;border-radius:50%;border:0;background:#ff3b30;color:#fff;font-size:18px;line-height:20px;cursor:pointer;padding:0}
+.drop{border:1.5px dashed var(--sep);border-radius:12px;padding:30px 20px;text-align:center;color:var(--sub);background:var(--card);cursor:pointer;margin-top:24px}
+.drop b{display:block;color:var(--acc);font-size:19px;margin-bottom:4px}
+.drop.hot{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.sw{flex:none;position:relative;width:51px;height:31px;-webkit-appearance:none;appearance:none;background:var(--fill);border-radius:16px;transition:.2s;cursor:pointer;margin:0}
+.sw:checked{background:#34c759}.sw:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s}
+.sw:checked:after{left:22px}
+input.t{flex:1;font:inherit;color:var(--ink);background:none;border:0;outline:none;text-align:right}
+input.nm{text-align:left}input.t::placeholder{color:var(--sub)}
+select{font:inherit;color:var(--sub);background:none;border:0;text-align:right;text-align-last:right;-webkit-appearance:none;appearance:none;cursor:pointer}
+.go{display:block;width:100%;margin-top:24px;padding:15px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.go:disabled{opacity:.4;cursor:default}
+.bar{height:4px;border-radius:2px;background:var(--fill);margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.foot{font-size:13px;color:var(--sub);margin:7px 16px 0}
+.done{margin-top:12px}.done button{border:0;background:none;color:var(--acc);font:inherit;font-weight:600;cursor:pointer;padding:0}
+#stage{position:fixed;left:-10000px;top:0;background:#fff;color:#000}
+#stage .doc{width:794px;padding:56px 64px;font:14px/1.5 "Helvetica Neue",Arial,sans-serif}
+#stage .doc.wide{width:1123px;padding:40px}
+#stage table{border-collapse:collapse;font-size:12px}#stage td,#stage th{border:1px solid #bbb;padding:3px 6px;vertical-align:top}
+#stage pre{white-space:pre-wrap;font:13px/1.45 Menlo,Consolas,monospace;margin:0}
+#stage img{max-width:100%}
+[hidden]{display:none!important}
+@media(max-width:600px){main{padding-top:24px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="app"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPiA8cmVjdCByeD0iMCIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xNTcgNzAwIEEzNTUgMzU1IDAgMCAxIDg2NyA3MDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VlZjBmMiIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMTc0IiBjeT0iNTkwIiByPSI2MiIgZmlsbD0iI2IyNWE1ZiIvPjxjaXJjbGUgY3g9IjMyNCIgY3k9IjM5OSIgcj0iNjIiIGZpbGw9IiNmMmNmNWIiLz48Y2lyY2xlIGN4PSI3MDAiIGN5PSIzOTkiIHI9IjYyIiBmaWxsPSIjYjliZmM0Ii8+PGNpcmNsZSBjeD0iODUwIiBjeT0iNTkwIiByPSI2MiIgZmlsbD0iIzY2YTU5MCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNjYpIj4gPHBhdGggZD0iTTQzMiAzMDAgaDEyMCBsNjAgNjAgdjE5MCBhMjIgMjIgMCAwIDEgLTIyIDIyIGgtMTU4IGEyMiAyMiAwIDAgMSAtMjIgLTIyIHYtMjI4IGEyMiAyMiAwIDAgMSAyMiAtMjJ6IiBmaWxsPSIjM2Y3YTY2Ii8+IDxwYXRoIGQ9Ik01NTIgMzAwIGw2MCA2MCBoLTQ0IGExNiAxNiAwIDAgMSAtMTYgLTE2eiIgZmlsbD0iIzY2YTU5MCIvPiA8cmVjdCB4PSI0MzAiIHk9IjQzMCIgd2lkdGg9IjE2NCIgaGVpZ2h0PSI3MCIgcng9IjEyIiBmaWxsPSIjYjI1YTVmIi8+IDx0ZXh0IHg9IjUxMiIgeT0iNDgyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iTGliZXJhdGlvbiBTYW5zIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjUwIiBmaWxsPSIjZmZmIj5QREY8L3RleHQ+IDwvZz4gPHJlY3QgeD0iMjEyIiB5PSI3NjAiIHdpZHRoPSI2MDAiIGhlaWdodD0iOTYiIHJ4PSI0OCIgZmlsbD0iIzNmN2E2NiIvPiA8dGV4dCB4PSI1MTIiIHk9IjgzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkxpYmVyYXRpb24gU2FucyIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSI3NCIgZmlsbD0iI2ZmZiI+SW4gUERGPC90ZXh0Pjwvc3ZnPg==" alt=""><div><h1>In PDF umwandeln</h1><p class="lead">Word, Excel, Bilder, Text – direkt im Browser</p></div></div>
+
+  <div class="drop" id="drop" role="button" tabindex="0"><b>Dateien auswählen</b>oder hierher ziehen</div>
+  <input type="file" id="fi" multiple hidden>
+
+  <div id="filesWrap" hidden>
+    <h2>Dateien</h2>
+    <div class="list" id="files"></div>
+    <p class="foot">Namen antippen zum Ändern.</p>
+    <h2>Ausgabe</h2>
+    <div class="list">
+      <label class="row"><span class="name">Alles in eine PDF-Datei</span><input type="checkbox" class="sw" id="merge" checked></label>
+      <label class="row" id="nameRow"><span>Dateiname</span><input class="t" id="outName" placeholder="Zusammengefasst"><span class="st">.pdf</span></label>
+      <label class="row"><span class="name">Bilder: Seitenformat</span><select id="fit"><option value="a4">A4, eingepasst</option><option value="orig">Wie das Bild</option></select></label>
+    </div>
+    <button class="go" id="go">PDF erstellen</button>
+    <div class="bar" id="bar" hidden><i></i></div>
+    <div class="done" id="done"></div>
+  </div>
+
+  <h2>Was geht</h2>
+  <div class="list">
+    <div class="row"><span class="tag">Bild</span><span class="name">JPG, PNG, GIF, WebP, BMP, HEIC (HEIC nur in Safari)</span></div>
+    <div class="row"><span class="tag">Word</span><span class="name">DOCX</span></div>
+    <div class="row"><span class="tag">Tabelle</span><span class="name">XLSX, XLS, ODS, CSV</span></div>
+    <div class="row"><span class="tag">Text</span><span class="name">TXT, MD, HTML, RTF (nur Text)</span></div>
+    <div class="row"><span class="tag">PDF</span><span class="name">PDF – wird übernommen und zusammengefügt</span></div>
+  </div>
+  <p class="foot">Alte Word-Dateien (.doc), PowerPoint, Pages und Keynote lassen sich im Browser nicht verlässlich umwandeln: dort im Programm „Exportieren → PDF“ wählen. Word-Dateien mit sehr aufwendigem Layout können leicht anders aussehen als im Original. Die Umwandlung passiert nur auf diesem Gerät – keine Datei wird hochgeladen.</p>
+</main>
+<div id="stage"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ext = n => (n.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+const base = n => n.replace(/\.[^.]+$/, '');
+const KIND = { jpg: 'Bild', jpeg: 'Bild', png: 'Bild', gif: 'Bild', webp: 'Bild', bmp: 'Bild', heic: 'Bild', heif: 'Bild',
+  docx: 'Word', xlsx: 'Tabelle', xls: 'Tabelle', ods: 'Tabelle', csv: 'Tabelle',
+  txt: 'Text', md: 'Text', html: 'Text', htm: 'Text', rtf: 'Text', pdf: 'PDF' };
+const A4 = [595.28, 841.89];
+const safe = n => n.trim().replace(/[\\/:*?"<>|]/g, '-');
+let files = [];
+
+/* ---------- Bibliotheken erst laden, wenn sie gebraucht werden ---------- */
+const LIBS = {
+  canvas: ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'],
+  docx: ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js'],
+  xlsx: ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'],
+  md: ['https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js']
+};
+const loaded = {};
+const script = src => loaded[src] ??= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Baustein lädt nicht – Internet prüfen')); document.head.append(s); });
+const need = async (...keys) => { for (const k of keys) for (const src of LIBS[k]) await script(src); };
+
+/* ---------- Dateien wählen ---------- */
+const drop = $('drop'), fi = $('fi');
+drop.onclick = () => fi.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
+fi.onchange = () => { add([...fi.files]); fi.value = ''; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('hot'); };
+drop.ondragleave = () => drop.classList.remove('hot');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('hot'); add([...e.dataTransfer.files]); };
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => e.preventDefault());
+
+function add(list) {
+  list.forEach(f => files.push({ f, out: base(f.name), kind: KIND[ext(f.name)], state: KIND[ext(f.name)] ? '' : 'nicht unterstützt' }));
+  render();
+}
+function render() {
+  $('filesWrap').hidden = !files.length;
+  $('files').innerHTML = files.map((x, i) => `<div class="row"><button class="minus" data-i="${i}" aria-label="Entfernen">−</button>
+    <span class="tag">${esc(x.kind || ext(x.f.name) || '?')}</span>${x.kind ? `<input class="t nm" data-i="${i}" value="${esc(x.out)}" placeholder="${esc(base(x.f.name))}" title="Name der PDF-Datei"><span class="st">.pdf</span>` : `<span class="name">${esc(x.f.name)}</span>`}
+    <span class="st ${x.cls || (x.kind ? '' : 'err')}">${esc(x.state)}</span></div>`).join('');
+  $('files').querySelectorAll('.minus').forEach(b => b.onclick = () => { files.splice(+b.dataset.i, 1); render(); });
+  $('files').querySelectorAll('.nm').forEach(inp => inp.oninput = () => { files[inp.dataset.i].out = inp.value; if (+inp.dataset.i === files.findIndex(x => x.kind)) $('outName').placeholder = inp.value || base(files[inp.dataset.i].f.name); });
+  const ok = files.filter(x => x.kind).length;
+  $('merge').closest('.row').hidden = ok < 2;
+  $('nameRow').hidden = !(ok > 1 && $('merge').checked);
+  $('outName').placeholder = ok ? (files.find(x => x.kind).out || base(files.find(x => x.kind).f.name)) : 'Zusammengefasst';
+  $('go').disabled = !ok;
+  $('go').textContent = ok > 1 && !$('merge').checked ? `${ok} PDF-Dateien erstellen` : 'PDF erstellen';
+}
+$('merge').onchange = render;
+
+/* ---------- Umwandeln: jede Datei → Seiten in einem PDF-Dokument ---------- */
+const { PDFDocument } = PDFLib;
+
+async function toBitmap(file) {
+  try { return await createImageBitmap(file); }
+  catch {
+    return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Bild lässt sich hier nicht öffnen')); i.src = URL.createObjectURL(file); });
+  }
+}
+async function canvasJpeg(c) { return new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', .9))).arrayBuffer()); }
+
+async function addImage(pdf, file) {
+  const img = await toBitmap(file), w = img.width, h = img.height;
+  const k = Math.min(1, 3000 / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+  const jpg = await pdf.embedJpg(await canvasJpeg(c));
+  if ($('fit').value === 'orig') { const p = pdf.addPage([w * .75, h * .75]); p.drawImage(jpg, { x: 0, y: 0, width: w * .75, height: h * .75 }); return; }
+  const [PW, PH] = w > h ? [A4[1], A4[0]] : A4, m = 24, s = Math.min((PW - 2 * m) / w, (PH - 2 * m) / h);
+  pdf.addPage([PW, PH]).drawImage(jpg, { x: (PW - w * s) / 2, y: (PH - h * s) / 2, width: w * s, height: h * s });
+}
+
+// HTML-Inhalt abfotografieren (2-fach scharf) und auf A4-Seiten verteilen.
+// Seitenumbruch an der nächsten weißen Zeile, damit keine Textzeile zerschnitten wird.
+async function addHtml(pdf, el, landscape) {
+  await need('canvas');
+  const [PW, PH] = landscape ? [A4[1], A4[0]] : A4;
+  const c = await html2canvas(el, { scale: 2, backgroundColor: '#fff', useCORS: true, logging: false });
+  const g0 = c.getContext('2d'), pagePx = Math.floor(c.width * PH / PW);
+  const many = c.height > pagePx, pad = many ? Math.round(pagePx * .045) : 0, body = pagePx - 2 * pad;
+  const white = y => { const d = g0.getImageData(0, y, c.width, 1).data; for (let i = 0; i < d.length; i += 16) if (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245) return false; return true; };
+  for (let y = 0; y < c.height;) {
+    let h = Math.min(body, c.height - y);
+    if (y + h < c.height) { for (let k = 0; k < body * .2; k++) if (white(y + h - k)) { h -= k; break; } }
+    const part = document.createElement('canvas'); part.width = c.width; part.height = pagePx;
+    const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, part.height);
+    g.drawImage(c, 0, y, c.width, h, 0, pad, c.width, h);
+    const jpg = await pdf.embedJpg(await canvasJpeg(part));
+    pdf.addPage([PW, PH]).drawImage(jpg, { x: 0, y: 0, width: PW, height: PH });
+    y += h;
+  }
+}
+function stageDoc(html, wide) {
+  const st = $('stage'); st.innerHTML = '';
+  const d = document.createElement('div'); d.className = 'doc' + (wide ? ' wide' : ''); d.innerHTML = html; st.append(d); return d;
+}
+
+async function addDocx(pdf, file) {
+  await need('docx');
+  const st = $('stage'); st.innerHTML = '';
+  await docx.renderAsync(await file.arrayBuffer(), st, null, { inWrapper: false, breakPages: true, ignoreLastRenderedPageBreak: false, experimental: true });
+  await Promise.all([...st.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
+  const pages = [...st.querySelectorAll('section.docx')];
+  for (const p of pages.length ? pages : [st]) {
+    p.style.margin = '0'; p.style.boxShadow = 'none';
+    await addHtml(pdf, p, p.offsetWidth > p.offsetHeight);
+  }
+}
+async function addSheet(pdf, file) {
+  await need('xlsx');
+  const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+  for (const name of wb.SheetNames) {
+    const html = XLSX.utils.sheet_to_html(wb.Sheets[name], { header: '', footer: '' });
+    if (!XLSX.utils.sheet_to_csv(wb.Sheets[name]).replace(/[,\s]/g, '')) continue;   // leere Blätter überspringen
+    const t = new DOMParser().parseFromString(html, 'text/html').querySelector('table');
+    await addHtml(pdf, stageDoc(`<h3 style="margin:0 0 10px">${esc(name)}</h3>` + (t ? t.outerHTML : ''), true), true);
+  }
+}
+async function addText(pdf, file) {
+  const e = ext(file.name); let txt = await file.text(), html;
+  if (e === 'md') { await need('md'); html = marked.parse(txt); }
+  else if (e === 'html' || e === 'htm') { const d = new DOMParser().parseFromString(txt, 'text/html'); d.querySelectorAll('script,iframe,object,embed,link,meta').forEach(x => x.remove()); html = d.body.innerHTML; }
+  else if (e === 'rtf') { txt = txt.replace(/\\par[d]?/g, '\n').replace(/\{\*?\\[^{}]+}|[{}]|\\[a-z]+-?\d* ?/gi, ''); html = `<pre>${esc(txt.trim())}</pre>`; }
+  else html = `<pre>${esc(txt)}</pre>`;
+  await addHtml(pdf, stageDoc(html));
+}
+async function addPdf(pdf, file) {
+  const src = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+  (await pdf.copyPages(src, src.getPageIndices())).forEach(p => pdf.addPage(p));
+}
+const ADD = { Bild: addImage, Word: addDocx, Tabelle: addSheet, Text: addText, PDF: addPdf };
+
+/* ---------- Speichern: im Claude-Fenster über „downloads“, sonst normaler Download ---------- */
+let dl = null;
+if (window.claude?.use) claude.use('downloads').then(d => dl = d).catch(() => {});
+async function save(name, bytes) {
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  if (dl) { try { await dl.save({ filename: name, data: blob }); return true; } catch (e) { if (e?.code === 'declined') return false; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return true;
+}
+
+let results = [];
+$('go').onclick = async () => {
+  const todo = files.filter(x => x.kind), merge = $('merge').checked && todo.length > 1;
+  $('go').disabled = true; $('bar').hidden = false; $('done').innerHTML = ''; results = [];
+  const bar = $('bar').firstElementChild;
+  let pdf = merge ? await PDFDocument.create() : null, n = 0;
+  for (const x of todo) {
+    x.state = 'wird umgewandelt …'; x.cls = ''; render(); $('go').disabled = true;
+    try {
+      const own = merge ? pdf : await PDFDocument.create(), before = own.getPageCount();
+      await ADD[x.kind](own, x.f);
+      const pages = own.getPageCount() - before;
+      if (!pages) throw new Error('leer');
+      if (!merge) results.push({ name: safe(x.out || base(x.f.name)) + '.pdf', bytes: await own.save() });
+      x.state = `✓ ${pages} Seite${pages > 1 ? 'n' : ''}`; x.cls = 'ok';
+    } catch (e) { x.state = e.message || 'Fehler'; x.cls = 'err'; }
+    $('stage').innerHTML = '';
+    bar.style.width = (++n / todo.length * 100) + '%'; render(); $('go').disabled = true;
+  }
+  if (merge && pdf.getPageCount()) results.push({ name: (safe($('outName').value || $('outName').placeholder) || 'Zusammengefasst') + '.pdf', bytes: await pdf.save() });
+  $('go').disabled = false;
+  $('done').innerHTML = results.length
+    ? `<h2>Fertig</h2><div class="list">${results.map((r, i) => `<div class="row"><span class="tag">PDF</span><span class="name">${esc(r.name)}</span><span class="st">${Math.ceil(r.bytes.length / 1024)} KB</span><button data-i="${i}">Sichern</button></div>`).join('')}</div>`
+    : '<p class="foot" style="color:var(--red)">Keine Datei ließ sich umwandeln.</p>';
+  $('done').querySelectorAll('button').forEach(b => b.onclick = async () => { if (await save(results[b.dataset.i].name, results[b.dataset.i].bytes)) b.textContent = 'Gesichert ✓'; });
+  if (results.length === 1) $('done').querySelector('button').focus();
+};
+render();
+}
+</script>
+</body>
+</html>
