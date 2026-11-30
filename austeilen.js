@@ -7,7 +7,7 @@
 
   /* ---------- ByCS-Drive (Graph + WebDAV) ---------- */
   const SEP = ' – ';
-  const ROLES = ['3284f2d5-0070-4ad8-ac40-c247f7c1fb27', '58c63c02-1d89-4572-916a-870abc5a1b7d']; // Kann bearbeiten
+  const ROLES = ['3284f2d5-0070-4ad8-ac40-c247f7c1fb27', '58c63c02-1d89-4572-916a-870abc5a1b7d']; // Kann bearbeiten (Vorzug)
   const token = () => {
     const k = Object.keys(sessionStorage).find(k => k.startsWith('oc_oAuth.user'));
     if (!k) throw new Error('Nicht angemeldet – bitte ByCS-Drive neu laden.');
@@ -15,9 +15,10 @@
   };
   async function req(url, o = {}, ok = []) {
     const r = await fetch(url, { ...o, headers: { Authorization: 'Bearer ' + token(), ...o.headers } });
-    if (!r.ok && !ok.includes(r.status)) throw new Error(`${o.method || 'GET'} ${r.status}`);
+    if (!r.ok && !ok.includes(r.status)) throw new Error(`${o.method || 'GET'} ${r.status} ${await why(r)}`);
     return r;
   }
+  const why = async r => { try { const t = await r.clone().text(); return (JSON.parse(t).error?.message || t).slice(0, 160); } catch { return ''; } };
   const json = async (url, o) => (await req(url, o)).json();
   const post = (url, body, ok) => req(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, ok);
 
@@ -45,6 +46,26 @@
     return made;
   }
   const put = (s, p, file) => req(url(s, p), { method: 'PUT', body: file });
+
+  // Schüler in seinen Space einladen. Maßgeblich ist, ob er danach wirklich Mitglied ist –
+  // ByCS meldet manchmal einen Fehler, obwohl die Einladung geklappt hat.
+  async function invite(spaceId, userId) {
+    const perms = async () => { try { return await json(`/graph/v1beta1/drives/${spaceId}/root/permissions`); } catch { return {}; } };
+    const isMember = p => (p.value || []).some(x => x.grantedToV2?.user?.id === userId);
+    let p = await perms();
+    if (isMember(p)) return;
+    const roles = p['@libre.graph.permissions.roles.allowedValues'] || [];
+    const ids = [...ROLES.filter(id => roles.some(x => x.id === id)),
+      ...roles.filter(x => /edit|bearbeit/i.test(x.displayName + x.description) && !/manag|verwalt/i.test(x.displayName)).map(x => x.id),
+      ...(roles.length ? [] : ROLES)];
+    let last = 'keine passende Rolle';
+    for (const role of [...new Set(ids)]) {
+      const r = await post(`/graph/v1beta1/drives/${spaceId}/root/invite`, { recipients: [{ objectId: userId, '@libre.graph.recipient.type': 'user' }], roles: [role] }, [400, 403, 409]);
+      if (r.ok || r.status === 409 || isMember(await perms())) return;
+      last = `${r.status} ${await why(r)}`;
+    }
+    throw new Error('Berechtigung abgelehnt: ' + last);
+  }
 
   /* ---------- Klassen & Ordnerstruktur ---------- */
   let all = [];
@@ -330,9 +351,8 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
         try {
           let s = all.find(x => x.name === name);
           if (!s) { const d = await (await post('/graph/v1.0/drives', { name, driveType: 'project' })).json(); s = { id: d.id, name }; }
-          let r; for (const role of ROLES) { r = await post(`/graph/v1beta1/drives/${s.id}/root/invite`, { recipients: [{ objectId: id, '@libre.graph.recipient.type': 'user' }], roles: [role] }, [400, 409]); if (r.status !== 400) break; }
-          if (r.status === 400) throw new Error('Berechtigung abgelehnt');
           if (withDirs) { all = await spaces(); const sp = all.find(x => x.id === s.id); if (sp) for (const p of paths()) await mkdirs(sp, p); }
+          await invite(s.id, id);
           line(log, `${n} – angelegt`);
         } catch (e) { line(log, `${n} – ${e.message}`, 'err'); }
         bar.style.width = (++done / picked.size * 100) + '%';
