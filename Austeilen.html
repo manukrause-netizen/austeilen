@@ -52,6 +52,517 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:14px;
 .setup{text-align:center;padding:28px 20px}.setup h2{margin:0 0 8px;font-size:20px}.setup p{color:var(--mute);margin:0 auto 16px;max-width:52ch}
 code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:13px}
 ol{padding-left:1.2em;margin:6px 0}li{margin:4px 0}
+.stp{display:flex;gap:12px;align-items:flex-start;padding:10px 0}.stp+.stp{border-top:1px solid var(--line)}.stp p{margin:2px 0 0;color:var(--mute);font-size:14px}
+a.btn{text-decoration:none;display:inline-block}
+.kl{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px}.kl+.kl{border-top:1px solid var(--line)}
+@media(max-width:520px){.row.s{flex-direction:column;align-items:stretch}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2563eb"/><path d="M18 22h28M18 32h28M18 42h18" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M44 38l6 6-6 6" stroke="#ffe600" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Austeilen</h1>
+    <span class="pill" id="where" title="ByCS-Drive-Ordner ändern">Kein Ordner gewählt</span>
+  </header>
+  <nav id="nav" hidden><button data-v="a" class="on">Austeilen</button><button data-v="o">Ordner</button><button data-v="k">Klasse</button><button data-v="h">Hilfe</button></nav>
+  <main id="m"></main>
+</div>
+
+<script>
+{
+/* ================= Speicher (IndexedDB für den Ordner-Zugriff) ================= */
+const DB = new Promise((res, rej) => { const r = indexedDB.open('austeilen', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbGet = async k => { const db = await DB; return new Promise(r => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); };
+const idbSet = async (k, v) => { const db = await DB; return new Promise(r => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => r(); t.onerror = () => r(); }); };
+const ls = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+/* ================= Hilfsfunktionen ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function log(el, msg, cls) { el.hidden = false; const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = msg; el.appendChild(d); el.scrollTop = el.scrollHeight; }
+const SEP = ' – ';
+const IMG_RE = /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i, WORD_RE = /\.(docx?|odt|rtf)$/i;
+const pdfName = n => n.replace(/\.[^.]+$/, '') + '.pdf';
+const BEISPIEL = ['Mathematik', 'Deutsch', 'Englisch', 'Informatik', 'Religion-Ethik', 'GPG', 'NT', 'Kunst', 'Musik', 'ES', 'TE', 'WiB'].join('\n');
+const parseStruct = t => t.split('\n').map(l => l.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').replace(/\/{2,}/g, '/')).filter(l => l && !/(^|\/)\.\.?(\/|$)/.test(l));
+const getStruct = () => ls.get('austeilen-struct', BEISPIEL);
+const clean = n => n.trim().replace(/[\\/:*?"<>|]/g, '-');   // in Windows verbotene Zeichen
+
+/* ================= Dateisystem ================= */
+let root = null, classes = [], state = { prefix: ls.get('austeilen-klasse', ''), local: [], fach: '', thema: '' };
+
+async function getDir(h, path, create) {
+  for (const part of path.split('/').filter(Boolean)) h = await h.getDirectoryHandle(part, { create: !!create });
+  return h;
+}
+async function exists(h, path) {
+  const parts = path.split('/').filter(Boolean), last = parts.pop();
+  try { const d = await getDir(h, parts.join('/'), false); try { await d.getFileHandle(last); return true; } catch (e) { await d.getDirectoryHandle(last); return true; } }
+  catch (e) { return false; }
+}
+async function writeFile(h, path, blob) {
+  const parts = path.split('/').filter(Boolean), name = parts.pop();
+  const d = await getDir(h, parts.join('/'), true);
+  const fh = await d.getFileHandle(name, { create: true });
+  const w = await fh.createWritable(); await w.write(blob); await w.close();
+}
+async function listDirs(h, depth, pre = '', out = []) {
+  if (depth < 1) return out;
+  const kids = [];
+  for await (const [name, e] of h.entries()) if (e.kind === 'directory' && name[0] !== '.') kids.push([name, e]);
+  kids.sort((a, b) => a[0].localeCompare(b[0], 'de', { numeric: true }));
+  for (const [name, e] of kids) { out.push(pre + name); await listDirs(e, depth - 1, pre + name + '/', out); }
+  return out;
+}
+async function walkHandle(h, pre, out) {
+  for await (const [name, e] of h.entries()) {
+    if (name[0] === '.' || /\.crswap$/.test(name) || name === 'desktop.ini') continue;
+    if (e.kind === 'file') out.push({ path: pre + name, file: await e.getFile() });
+    else await walkHandle(e, pre + name + '/', out);
+  }
+  return out;
+}
+async function loadClasses() {
+  const map = {};
+  for await (const [name, e] of root.entries()) {
+    if (e.kind !== 'directory') continue;
+    const i = name.indexOf(SEP); if (i < 1) continue;
+    const p = name.slice(0, i + SEP.length);
+    (map[p] = map[p] || []).push({ name, who: name.slice(p.length), h: e });
+  }
+  classes = Object.keys(map).sort((a, b) => a.localeCompare(b, 'de', { numeric: true }))
+    .map(p => ({ prefix: p, name: p.slice(0, -SEP.length), students: map[p].sort((a, b) => a.who.localeCompare(b.who, 'de')) }));
+  if (!classes.some(c => c.prefix === state.prefix)) state.prefix = classes[0] ? classes[0].prefix : '';
+}
+const studentsOf = p => (classes.find(c => c.prefix === p) || { students: [] }).students;
+function classSelect(sel) {
+  sel.innerHTML = classes.length ? classes.map(c => opt(c.prefix, `${c.name} · ${c.students.length} Schüler`, c.prefix === state.prefix)).join('')
+    : opt('', 'Keine Klasse gefunden');
+}
+function setPrefix(p) { state.prefix = p; ls.set('austeilen-klasse', p); }
+
+/* ================= Bild → PDF (im Browser, nichts verlässt den PC) ================= */
+function pdfFromJpeg(jpg, w, h) {
+  const land = w > h, PW = land ? 841.89 : 595.28, PH = land ? 595.28 : 841.89, M = 20;
+  const s = Math.min((PW - 2 * M) / w, (PH - 2 * M) / h), dw = w * s, dh = h * s, x = (PW - dw) / 2, y = (PH - dh) / 2;
+  const te = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const add = v => { const b = typeof v === 'string' ? te.encode(v) : v; parts.push(b); len += b.length; };
+  const content = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
+  const obj = (n, body, stream) => { offs[n] = len; add(`${n} 0 obj\n${body}`); if (stream) { add('\nstream\n'); add(stream); add('\nendstream'); } add('\nendobj\n'); };
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  obj(5, `<< /Length ${content.length} >>`, content);
+  const xref = len; let t = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let i = 1; i <= 5; i++) t += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(t + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out = new Uint8Array(len); let p = 0; for (const b of parts) { out.set(b, p); p += b.length; }
+  return new Blob([out], { type: 'application/pdf' });
+}
+async function imageToPdf(blob) {
+  const img = await createImageBitmap(blob);   // berücksichtigt die Drehung von Handyfotos
+  const k = Math.min(1, 2400 / Math.max(img.width, img.height));
+  const w = Math.round(img.width * k), h = Math.round(img.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+  const jb = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+  return pdfFromJpeg(new Uint8Array(await jb.arrayBuffer()), w, h);
+}
+
+/* ================= Start: Ordner wählen / Zugriff erneuern ================= */
+const hasFS = 'showDirectoryPicker' in window;
+async function pickRoot() {
+  try {
+    const h = await showDirectoryPicker({ id: 'bycsdrive', mode: 'readwrite' });
+    await idbSet('root', h); root = h; await ready();
+  } catch (e) { if (e.name !== 'AbortError') alert('Ordner konnte nicht geöffnet werden: ' + e.message); }
+}
+async function ready() {
+  await loadClasses();
+  $('#where').innerHTML = '<b>●</b> ' + esc(root.name);
+  $('#nav').hidden = false;
+  show(state.view || 'a');
+}
+function setupView(kind) {
+  $('#nav').hidden = true;
+  const m = $('#m');
+  if (!hasFS) {
+    m.innerHTML = `<div class="card setup"><h2>Bitte in Edge oder Chrome öffnen</h2><p>Dieser Browser kann nicht auf Ordner zugreifen. Öffne die Datei in <b>Microsoft Edge</b> oder <b>Google Chrome</b> am PC.</p></div>`;
+    return;
+  }
+  if (kind === 'again') {
+    m.innerHTML = `<div class="card setup"><h2>Weiter mit deinem ByCS-Drive-Ordner</h2><p>Zum Schutz fragt der Browser nach dem Neustart noch einmal, ob die App auf <code>${esc(root.name)}</code> zugreifen darf. Wähle am besten <i>„Bei jedem Besuch zulassen“</i>.</p><button class="btn" id="perm">Zugriff erlauben</button> <button class="btn alt" id="other">Anderen Ordner wählen</button></div>`;
+    $('#perm').onclick = async () => { if (await root.requestPermission({ mode: 'readwrite' }) === 'granted') ready(); };
+    $('#other').onclick = pickRoot;
+    return;
+  }
+  m.innerHTML = `<div class="card setup"><h2>Einmal einrichten</h2><p>Wähle den Ordner, in dem ByCS-Drive im Explorer liegt – meist <code>C:\\Benutzer\\&lt;Name&gt;\\bycsdrive</code>. Darin stehen die Schüler-Spaces wie <code>9b – Anna Muster</code>.</p><button class="btn" id="pick">ByCS-Drive-Ordner wählen</button><div class="hint" style="margin-top:14px">Die App kopiert Dateien nur in diesen Ordner. Hochladen erledigt der ByCS-Drive-Client. Nichts wird gelöscht.</div></div>`;
+  $('#pick').onclick = pickRoot;
+}
+$('#where').onclick = () => { if (hasFS) pickRoot(); };
+
+/* ================= Ansichten ================= */
+const VIEWS = {};
+function show(v) {
+  state.view = v;
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  VIEWS[v]();
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+
+/* ---------- Austeilen ---------- */
+VIEWS.a = async () => {
+  await loadClasses();
+  const m = $('#m');
+  m.innerHTML = `
+  <div class="card"><div class="st"><span class="num">1</span>Was möchtest du austeilen?</div>
+    <div class="drop" id="drop"><b>Dateien oder Ordner hierher ziehen</b>z. B. direkt aus dem Explorer</div>
+    <div class="row" style="margin-top:8px"><button class="btn alt" id="addF">Dateien wählen …</button><button class="btn alt" id="addD">Ordner wählen …</button></div>
+    <div class="chips" id="loc"></div>
+    <div class="hint" id="wordhint" hidden>Word-Dateien gehen unverändert raus. Für Stift-Arbeitsblätter vorher in Word „Speichern unter → PDF“.</div></div>
+  <div class="card"><div class="st"><span class="num">2</span>An wen?</div>
+    <div class="row s"><select id="cls"></select><select id="who">${opt('all', 'Alle Schüler')}${opt('some', 'Einzelne auswählen …')}</select></div>
+    <div class="box" id="tg" hidden></div></div>
+  <div class="card"><div class="st"><span class="num">3</span>Wohin?</div>
+    <div class="row s"><select id="fach"></select><select id="thema"></select></div>
+    <input type="text" id="neu" placeholder="Name des neuen Ordners" style="margin-top:8px" hidden>
+    <div class="hint" id="ziel"></div>
+    <details><summary>Optionen</summary>
+      <label class="chk"><input type="checkbox" id="cv" checked> Bilder als PDF austeilen (zum Beschreiben mit dem Stift)</label>
+      <label class="chk"><input type="checkbox" id="ow"> Vorhandene Dateien überschreiben</label>
+    </details>
+    <button class="btn go" id="go">Austeilen</button><div class="log" id="lg" hidden></div></div>`;
+
+  // 1 · Was?
+  const dz = $('#drop');
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add('hot'); };
+  dz.ondragleave = () => dz.classList.remove('hot');
+  dz.ondrop = async e => {
+    e.preventDefault(); dz.classList.remove('hot');
+    const items = [...e.dataTransfer.items], out = [];
+    const hs = await Promise.all(items.map(it => it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : null));
+    for (let i = 0; i < items.length; i++) {
+      const h = hs[i];
+      if (h && h.kind === 'directory') await walkHandle(h, h.name + '/', out);
+      else if (h && h.kind === 'file') out.push({ path: h.name, file: await h.getFile() });
+      else { const f = items[i].getAsFile && items[i].getAsFile(); if (f) out.push({ path: f.name, file: f }); }
+    }
+    addLocal(out);
+  };
+  $('#addF').onclick = async () => {
+    try { const hs = await showOpenFilePicker({ multiple: true, id: 'quelle' }); addLocal(await Promise.all(hs.map(async h => ({ path: h.name, file: await h.getFile() })))); }
+    catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+  };
+  $('#addD').onclick = async () => {
+    try { const h = await showDirectoryPicker({ id: 'quelle', mode: 'read' }); addLocal(await walkHandle(h, h.name + '/', [])); }
+    catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+  };
+  // 2 · An wen?
+  classSelect($('#cls'));
+  $('#cls').onchange = () => { setPrefix($('#cls').value); renderTargets(); loadFach(); };
+  $('#who').onchange = () => { $('#tg').hidden = $('#who').value !== 'some'; updGo(); };
+  // 3 · Wohin?
+  $('#fach').onchange = () => { state.fach = $('#fach').value; loadThema(); };
+  $('#thema').onchange = () => { $('#neu').hidden = $('#thema').value !== '__new'; if ($('#thema').value !== '__new') state.thema = $('#thema').value; showZiel(); };
+  $('#neu').oninput = showZiel;
+  $('#cv').onchange = renderLocal;
+  $('#go').onclick = distribute;
+  renderTargets(); renderLocal(); loadFach();
+};
+function addLocal(arr) {
+  for (const x of arr) { state.local = state.local.filter(y => y.path !== x.path); state.local.push(x); }
+  renderLocal();
+}
+function renderLocal() {
+  const box = $('#loc'); if (!box) return; box.innerHTML = '';
+  const conv = $('#cv').checked;
+  state.local.forEach((x, i) => {
+    const c = document.createElement('span'); c.className = 'chip'; c.title = 'Entfernen';
+    c.innerHTML = esc(x.path) + (conv && IMG_RE.test(x.path) ? ' → PDF' : '') + '<i>✕</i>';
+    c.onclick = () => { state.local.splice(i, 1); renderLocal(); };
+    box.appendChild(c);
+  });
+  if (state.local.length > 1) { const c = document.createElement('span'); c.className = 'chip'; c.textContent = 'alle entfernen'; c.onclick = () => { state.local = []; renderLocal(); }; box.appendChild(c); }
+  $('#wordhint').hidden = !state.local.some(x => WORD_RE.test(x.path));
+  updGo();
+}
+function renderTargets() {
+  const box = $('#tg'); box.innerHTML = '';
+  studentsOf(state.prefix).forEach(s => {
+    const l = document.createElement('label'); l.className = 'chk';
+    l.innerHTML = `<input type="checkbox" checked> ${esc(s.who)}`; l.firstChild.st = s; box.appendChild(l);
+  });
+  box.onchange = updGo; updGo();
+}
+function selected() {
+  if ($('#who').value === 'all') return studentsOf(state.prefix);
+  return [...document.querySelectorAll('#tg input:checked')].map(c => c.st);
+}
+function updGo() {
+  const b = $('#go'); if (!b) return;
+  const n = selected().length;
+  b.textContent = n ? `An ${n} Schüler austeilen` : 'Austeilen';
+  b.disabled = !n || !state.local.length;
+}
+async function loadFach() {
+  const f = $('#fach'); f.innerHTML = opt('', 'lade Ordner …');
+  const first = selected()[0] || studentsOf(state.prefix)[0];
+  let dirs = [];
+  if (first) { try { dirs = await listDirs(first.h, 6); } catch (e) {} }
+  if (!f.isConnected) return;
+  const all = [];
+  const addP = p => { const parts = p.split('/'); for (let i = 1; i <= parts.length; i++) { const q = parts.slice(0, i).join('/'); if (!all.includes(q)) all.push(q); } };
+  parseStruct(getStruct()).forEach(addP); dirs.forEach(addP);
+  const ordered = []; (function walk(ns, pre) { ns.forEach(n => { const p = pre + n.name; ordered.push(p); walk(n.kids, p + '/'); }); })(toTree(all), '');
+  state.dirs = ordered;
+  const tops = ordered.filter(d => !d.includes('/'));
+  f.innerHTML = opt('', 'Ohne Fach (oberste Ebene)') + tops.map(t => opt(t, t, t === state.fach)).join('');
+  loadThema();
+}
+function loadThema() {
+  const f = $('#fach').value, t = $('#thema');
+  if (!f) { t.innerHTML = opt('', '—'); t.disabled = true; $('#neu').hidden = true; showZiel(); return; }
+  t.disabled = false;
+  const subs = (state.dirs || []).filter(d => d.startsWith(f + '/')).map(d => d.slice(f.length + 1));
+  t.innerHTML = opt('', 'direkt in ' + f) + subs.map(s => { const dp = s.split('/').length - 1; return opt(s, '\u00a0\u00a0\u00a0\u00a0'.repeat(dp) + (dp ? '↳ ' : '') + s.split('/').pop(), s === state.thema); }).join('') + opt('__new', '＋ Neuer Ordner in ' + f + ' …');
+  $('#neu').hidden = true; showZiel();
+}
+function getSub() {
+  const f = $('#fach').value, t = $('#thema').value;
+  if (!f) return '';
+  if (t === '__new') { const n = clean($('#neu').value); return n ? f + '/' + n : f; }
+  return t ? f + '/' + t : f;
+}
+function showZiel() { const p = getSub(); $('#ziel').textContent = 'Ziel: ' + (p ? p.split('/').join(' › ') : 'oberste Ebene im Schüler-Ordner'); }
+
+async function distribute() {
+  const lg = $('#lg'); lg.innerHTML = '';
+  const studs = selected(), sub = getSub(), over = $('#ow').checked, conv = $('#cv').checked;
+  if (!confirm(`${state.local.length} Datei(en) an ${studs.length} Schüler${sub ? ' in „' + sub.split('/').join(' › ') + '“' : ''} austeilen?`)) return;
+  $('#go').disabled = true;
+  const cache = {}; let ok = 0, skip = 0, bad = 0, noConv = 0;
+  for (const s of studs) {
+    let n = 0, sk = 0;
+    try {
+      for (const x of state.local) {
+        let img = conv && IMG_RE.test(x.path), body = x.file, rel = x.path;
+        if (img) {
+          try { cache[x.path] = cache[x.path] || imageToPdf(x.file); body = await cache[x.path]; rel = x.path.replace(/[^/]+$/, pdfName(x.path.split('/').pop())); }
+          catch (e) { img = false; body = x.file; noConv++; }
+        }
+        const dPath = (sub ? sub + '/' : '') + rel;
+        if (!over && await exists(s.h, dPath)) { sk++; continue; }
+        await writeFile(s.h, dPath, body); n++;
+      }
+      if (n) { ok++; log(lg, `✓ ${s.who}: ${n} Datei(en)${sk ? ' · ' + sk + ' schon da' : ''}`, 'ok'); }
+      else { skip++; log(lg, `• ${s.who}: alles schon vorhanden`); }
+    } catch (e) { bad++; log(lg, `✗ ${s.who}: ${e.message}`, 'err'); }
+  }
+  if (noConv) log(lg, 'Hinweis: Manche Bilder (z. B. HEIC) konnten nicht umgewandelt werden und wurden unverändert ausgeteilt.');
+  if (state.local.some(x => WORD_RE.test(x.path))) log(lg, 'Hinweis: Word-Dateien wurden unverändert ausgeteilt.');
+  log(lg, `Fertig: ${ok} ausgeteilt · ${skip} übersprungen · ${bad} Fehler. Der ByCS-Drive-Client lädt jetzt hoch.`, bad ? 'err' : 'ok');
+  $('#go').disabled = false; updGo();
+  if ($('#thema').value === '__new') { const nv = clean($('#neu').value); await loadFach(); if ([...$('#thema').options].some(o => o.value === nv)) { $('#thema').value = nv; state.thema = nv; showZiel(); } }
+}
+
+/* ---------- Ordner (Baum-Editor) ---------- */
+function toTree(paths) {
+  const r = { kids: [] };
+  for (const p of paths) { let cur = r; for (const n of p.split('/')) { let k = cur.kids.find(x => x.name === n); if (!k) { k = { name: n, kids: [] }; cur.kids.push(k); } cur = k; } }
+  return r.kids;
+}
+function toPaths(tree) {
+  const out = [];
+  (function walk(ns, pre) { for (const n of ns) { const nm = clean(n.name || ''); if (!nm) continue; const p = pre + nm; if (!n.kids.some(k => (k.name || '').trim())) out.push(p); else walk(n.kids, p + '/'); } })(tree, '');
+  return out;
+}
+const countNodes = t => { let n = 0; (function w(ns) { for (const x of ns) if ((x.name || '').trim()) { n++; w(x.kids); } })(t); return n; };
+
+VIEWS.o = async () => {
+  await loadClasses();
+  const m = $('#m');
+  m.innerHTML = `
+  <div class="card"><div class="st"><span class="num">1</span>Für welche Klasse?</div><select id="cls4"></select></div>
+  <div class="card"><div class="st" style="margin-bottom:6px"><span class="num">2</span><span style="flex:1">Ordnerstruktur</span>
+    <select id="tpl" style="width:auto;padding:7px 10px;font-size:14px">${opt('', 'Vorlage …')}${opt('bsp', '12 Fächer (Beispiel)')}${opt('stu', 'Vom ersten Schüler übernehmen')}${opt('clr', 'Alles leeren')}</select></div>
+    <div class="hint" style="margin:0 0 10px">Namen anklicken zum Umbenennen · ＋ legt einen Unterordner an · ✕ entfernt ihn aus der Struktur · Enter = nächster Ordner</div>
+    <div class="tree" id="tree"></div>
+    <button class="btn alt" id="addTop" style="width:100%;margin-top:8px">＋ Fach hinzufügen</button>
+    <button class="btn go" id="mk">Bei Schülern aktualisieren</button>
+    <div class="hint" style="text-align:center">Ergänzt nur fehlende Ordner. Bei den Schülern wird nichts gelöscht oder umbenannt.</div>
+    <div class="log" id="lg4" hidden></div></div>`;
+  classSelect($('#cls4'));
+  let tree = toTree(parseStruct(getStruct()));
+  const save = () => ls.set('austeilen-struct', toPaths(tree).join('\n'));
+  const upd = () => { const n = studentsOf(state.prefix).length, b = $('#mk'); b.textContent = n ? `Bei ${n} Schülern aktualisieren` : 'Bei Schülern aktualisieren'; b.disabled = !n || !countNodes(tree); };
+  function render(focusNode) {
+    const box = $('#tree'); box.innerHTML = '';
+    if (!tree.length) box.innerHTML = '<div class="hint" style="padding:14px;text-align:center">Noch keine Ordner. Klicke auf „＋ Fach hinzufügen“ oder wähle oben eine Vorlage.</div>';
+    let focusEl = null;
+    (function walk(ns, depth) {
+      ns.forEach((n, idx) => {
+        const row = document.createElement('div'); row.className = 'tr'; row.style.paddingLeft = (8 + depth * 22) + 'px';
+        row.innerHTML = `<span class="ic">${depth ? '↳' : '📁'}</span><input class="nm" type="text" spellcheck="false">${depth < 2 ? '<button class="tb add" title="Unterordner anlegen">＋</button>' : ''}<button class="tb del" title="Entfernen">✕</button>`;
+        const inp = row.querySelector('.nm'); inp.value = n.name; inp.placeholder = depth ? 'Unterordner' : 'Fach'; if (!depth) inp.style.fontWeight = '600';
+        inp.oninput = () => { n.name = inp.value.replace(/[\\/]/g, '-'); save(); upd(); };
+        inp.onkeydown = e => {
+          if (e.key === 'Enter') { e.preventDefault(); const nn = { name: '', kids: [] }; ns.splice(idx + 1, 0, nn); render(nn); }
+          if (e.key === 'Backspace' && !inp.value) { e.preventDefault(); ns.splice(idx, 1); save(); render(); upd(); }
+        };
+        inp.onblur = () => { if (!n.name.trim() && !n.kids.length) { const i = ns.indexOf(n); if (i >= 0) { ns.splice(i, 1); save(); setTimeout(() => { render(); upd(); }, 0); } } };
+        const add = row.querySelector('.add'); if (add) add.onclick = () => { const nn = { name: '', kids: [] }; n.kids.push(nn); render(nn); upd(); };
+        row.querySelector('.del').onclick = () => { const c = countNodes(n.kids); if (c && !confirm(`„${n.name || 'Ordner'}“ mit ${c} Unterordner(n) aus der Struktur entfernen?`)) return; ns.splice(ns.indexOf(n), 1); save(); render(); upd(); };
+        box.appendChild(row); if (n === focusNode) focusEl = inp;
+        walk(n.kids, depth + 1);
+      });
+    })(tree, 0);
+    if (focusEl) focusEl.focus();
+  }
+  render(); upd();
+  $('#cls4').onchange = () => { setPrefix($('#cls4').value); upd(); };
+  $('#addTop').onclick = () => { const nn = { name: '', kids: [] }; tree.push(nn); render(nn); upd(); };
+  $('#tpl').onchange = async () => {
+    const v = $('#tpl').value; $('#tpl').value = '';
+    if (v === 'bsp') { if (tree.length && !confirm('Aktuelle Struktur durch das Beispiel (12 Fächer) ersetzen?')) return; tree = toTree(parseStruct(BEISPIEL)); }
+    if (v === 'clr') { if (!confirm('Struktur leeren? (Bei den Schülern wird nichts gelöscht.)')) return; tree = []; }
+    if (v === 'stu') { const s = studentsOf(state.prefix)[0]; if (!s) return; const d = await listDirs(s.h, 4); tree = toTree(d.filter(x => !d.some(y => y.startsWith(x + '/')))); }
+    save(); render(); upd();
+  };
+  $('#mk').onclick = async () => {
+    const lg = $('#lg4'); lg.innerHTML = '';
+    const paths = toPaths(tree), studs = studentsOf(state.prefix);
+    if (!confirm(`${countNodes(tree)} Ordner bei ${studs.length} Schülern ergänzen?`)) return;
+    save(); $('#mk').disabled = true;
+    let ok = 0, bad = 0, tot = 0;
+    for (const s of studs) {
+      try {
+        let n = 0;
+        for (const p of paths) { let cur = s.h; for (const part of p.split('/')) { try { cur = await cur.getDirectoryHandle(part); } catch (e) { cur = await cur.getDirectoryHandle(part, { create: true }); n++; } } }
+        ok++; tot += n; log(lg, `✓ ${s.who}: ${n ? n + ' neu' : 'aktuell'}`, 'ok');
+      } catch (e) { bad++; log(lg, `✗ ${s.who}: ${e.message}`, 'err'); }
+    }
+    log(lg, `Fertig: ${ok} Schüler aktuell · ${tot} Ordner ergänzt · ${bad} Fehler`, bad ? 'err' : 'ok');
+    upd();
+  };
+};
+
+/* ---------- Klasse: Schüler-Spaces anlegen (läuft in ByCS-Drive im Browser) ---------- */
+const DRIVE_URL = 'https://7743.drive.bycs.de';
+const BM_URL = 'https://manukrause-netizen.github.io/austeilen/lesezeichen.html';
+VIEWS.k = async () => {
+  const m = $('#m');
+  m.innerHTML = '<div class="card hint">Lade Klassen …</div>';
+  try { await loadClasses(); } catch (e) {}
+  const list = classes.length
+    ? classes.map(c => `<div class="kl"><b>${esc(c.name)}</b><span class="hint" style="margin:0">${c.students.length} Schüler</span></div>`).join('')
+    : '<div class="hint" style="padding:8px">Noch keine Schüler-Spaces in deinem Ordner.</div>';
+  m.innerHTML = `
+  <div class="card"><div class="st"><span class="num">1</span>Schüler-Spaces in ByCS-Drive anlegen</div>
+    <div class="hint" style="margin:0 0 6px">Neue Spaces und Berechtigungen vergibt ByCS nur im Browser, mit deiner Anmeldung. Das erledigt das Lesezeichen „Austeilen“ in ByCS-Drive.</div>
+    <div class="stp"><span class="num">a</span><div><b>ByCS-Drive öffnen</b><p>Mit deinem ByCS-Konto anmelden.</p><a class="btn" style="margin-top:8px" href="${DRIVE_URL}" target="_blank" rel="noopener">ByCS-Drive öffnen ↗</a></div></div>
+    <div class="stp"><span class="num">b</span><div><b>Lesezeichen „Austeilen“ anklicken → Reiter „Klasse“</b><p>Klasse eintragen (z. B. <code>9b</code>), Klasse suchen → <i>alle einzeln</i>, Lehrkräfte entfernen, <i>Spaces anlegen</i>. Die Fächerordner werden gleich mit angelegt.</p><p>Noch kein Lesezeichen? <a href="${BM_URL}" target="_blank" rel="noopener">Hier einrichten ↗</a></p></div></div>
+    <div class="stp"><span class="num">c</span><div><b>Rechte prüfen</b><p>Im Reiter „Rechte“ siehst du, wer in welchem Space ist, und kannst weitere Lehrkräfte aufnehmen.</p></div></div>
+  </div>
+  <div class="card"><div class="st"><span class="num">2</span>Hier weitermachen</div>
+    <div class="hint" style="margin:0 0 8px">Sobald der ByCS-Drive-Client die neuen Spaces synchronisiert hat, erscheinen sie in deinem Ordner <code>${esc((root && root.name) || 'bycsdrive')}</code>. Falls nicht: im Client unter den Spaces den neuen Space zur Synchronisation hinzufügen.</div>
+    <div class="box" style="max-height:none">${list}</div>
+    <div class="row" style="margin-top:10px"><button class="btn alt" id="kre">Neu laden</button><button class="btn alt" id="kord">Ordner ergänzen</button><button class="btn" id="kaus">Austeilen</button></div>
+  </div>`;
+  $('#kre').onclick = () => VIEWS.k();
+  $('#kord').onclick = () => show('o');
+  $('#kaus').onclick = () => show('a');
+};
+
+/* ---------- Hilfe ---------- */
+VIEWS.h = () => {
+  $('#m').innerHTML = `
+  <div class="card"><div class="st">So funktioniert es</div>
+    <ol><li>Die App kopiert Dateien in die Schüler-Ordner in deinem ByCS-Drive-Ordner (<code>${esc(root ? root.name : 'bycsdrive')}</code>).</li>
+    <li>Der <b>ByCS-Drive-Client</b> lädt sie hoch – er muss dafür laufen (Symbol unten rechts in der Taskleiste).</li>
+    <li>Die Schüler sehen die Datei in ihrem Space und bearbeiten sie direkt, z. B. mit dem Stift am iPad.</li></ol></div>
+  <div class="card"><div class="st">Klassen</div>
+    <p style="margin:0">Die App erkennt eine Klasse am Namen der Schüler-Spaces: <code>9b – Anna Muster</code>. Alles vor „ – “ ist die Klasse.</p>
+    <p class="hint">Neue Schüler-Spaces anlegen und Berechtigungen vergeben geht nur im Browser in ByCS-Drive – der Reiter <b>Klasse</b> führt dich Schritt für Schritt hin. Danach erscheinen die Spaces hier, sobald der Client sie synchronisiert hat.</p></div>
+  <div class="card"><div class="st">Gut zu wissen</div>
+    <ol><li>Was ein Schüler schon hat, wird übersprungen – Schülerarbeiten werden nie überschrieben (außer du hakst es unter „Optionen“ an).</li>
+    <li>Bilder werden zu PDF umgewandelt – auf deinem PC, ohne fremde Server.</li>
+    <li>Word-Dateien vorher in Word als PDF speichern, wenn die Schüler mit dem Stift schreiben sollen.</li>
+    <li>Ein anderer Ordner: oben rechts auf den Ordnernamen klicken.</li></ol></div>`;
+};
+
+/* ================= Start ================= */
+(async () => {
+  if (location.hash === '#demo' && navigator.storage && navigator.storage.getDirectory) { root = await navigator.storage.getDirectory(); return ready(); }   // nur für Tests
+  if (!hasFS) return setupView();
+  const h = await idbGet('root');
+  if (!h) return setupView();
+  root = h;
+  const p = await h.queryPermission({ mode: 'readwrite' });
+  if (p === 'granted') ready(); else setupView('again');
+})();
+}
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Austeilen</title>
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M18 22h28M18 32h28M18 42h18' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M44 38l6 6-6 6' stroke='%23ffe600' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* VOICE: ruhig, sachlich – ein Werkzeug fürs Lehrerzimmer
+   IDEA: Verteilerfach – ein Blatt, viele Schülerfächer
+   PICTURE: das Werkzeug selbst in drei Schritt-Karten
+   COLOUR and TYPE: Weiß/Grau, Blau als Aktion, Systemschrift
+   LAYOUT: schmale Spalte, Reiter oben, großer Aktionsknopf unten */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#101419);--card:light-dark(#fff,#1a2028);--ink:light-dark(#16202a,#e9eef4);--mute:light-dark(#6a7786,#97a3b1);--line:light-dark(#e2e7ee,#2b333e);--acc:light-dark(#2563eb,#6b9bff);--soft:light-dark(#eaf1ff,#1d2a45);--ok:light-dark(#15803d,#4ade80);--bad:light-dark(#c0262d,#ff7b7b)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable","Segoe UI",-apple-system,system-ui,sans-serif}
+.app{max-width:720px;margin:0 auto;padding:18px 18px 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.logo{width:38px;height:38px;border-radius:10px;flex:none}
+header h1{font-size:21px;margin:0;flex:1;font-weight:650;letter-spacing:-.01em}
+.pill{font-size:13px;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill b{color:var(--ok)}
+nav{display:flex;gap:4px;padding:4px;background:var(--line);border-radius:12px}
+nav button{flex:1;border:0;background:transparent;color:var(--mute);padding:9px 6px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.st{display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px;margin-bottom:10px}
+.num{width:26px;height:26px;border-radius:50%;background:var(--soft);color:var(--acc);display:grid;place-items:center;font-size:14px;font-weight:700;flex:none}
+label.l{display:block;font-weight:600;font-size:13px;color:var(--mute);margin:12px 0 5px}
+select,input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);outline:none}
+select:focus,input:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--soft)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;flex:none}
+.btn.alt{background:var(--soft);color:var(--acc)}.btn:disabled{opacity:.45;cursor:default}
+.go{width:100%;margin-top:14px;padding:14px;font-size:16px;border-radius:14px}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mute);background:var(--bg)}
+.drop b{color:var(--acc);display:block;font-size:15px}.drop.hot{border-color:var(--acc);background:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chip{background:var(--soft);border-radius:999px;padding:5px 10px;font-size:13px;cursor:pointer}.chip i{color:var(--mute);font-style:normal;margin-left:5px}
+.box{border:1px solid var(--line);border-radius:11px;max-height:220px;overflow:auto;padding:4px;background:var(--bg);margin-top:8px}
+.chk{display:flex;gap:9px;align-items:center;padding:6px;cursor:pointer}.chk input{width:17px;height:17px;accent-color:var(--acc)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--mute);font-size:14px;font-weight:600}
+.hint{color:var(--mute);font-size:13px;margin-top:6px}
+.log{background:var(--bg);border:1px solid var(--line);font:12.5px/1.45 ui-monospace,Consolas,monospace;padding:10px 12px;border-radius:12px;white-space:pre-wrap;max-height:220px;overflow:auto;margin-top:12px}
+.ok{color:var(--ok)}.err{color:var(--bad)}
+.tree{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:4px;max-height:50vh;overflow:auto}
+.tr{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:9px}.tr+.tr{border-top:1px solid var(--line)}.tr:hover{background:var(--soft)}
+.ic{width:20px;text-align:center;color:var(--mute);flex:none}
+.nm{flex:1;border:1px solid transparent!important;background:transparent!important;padding:7px 6px!important;box-shadow:none!important}.nm:focus{border-color:var(--acc)!important;background:var(--card)!important}
+.tb{flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:16px;cursor:pointer}.tb:hover{background:var(--line);color:var(--ink)}.tb.add{color:var(--acc)}
+.setup{text-align:center;padding:28px 20px}.setup h2{margin:0 0 8px;font-size:20px}.setup p{color:var(--mute);margin:0 auto 16px;max-width:52ch}
+code{background:var(--soft);padding:1px 6px;border-radius:6px;font-size:13px}
+ol{padding-left:1.2em;margin:6px 0}li{margin:4px 0}
 @media(max-width:520px){.row.s{flex-direction:column;align-items:stretch}}
 </style>
 </head>
