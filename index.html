@@ -1,1 +1,129 @@
-<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Austeilen</title><meta http-equiv="refresh" content="0; url=Austeilen.html"></head><body><a href="Austeilen.html">Weiter zu Austeilen</a></body></html>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Austeilen für ByCS-Drive</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPiA8cmVjdCByeD0iMCIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xNTcgNzAwIEEzNTUgMzU1IDAgMCAxIDg2NyA3MDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VlZjBmMiIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMTc0IiBjeT0iNTkwIiByPSI2MiIgZmlsbD0iI2IyNWE1ZiIvPjxjaXJjbGUgY3g9IjMyNCIgY3k9IjM5OSIgcj0iNjIiIGZpbGw9IiNmMmNmNWIiLz48Y2lyY2xlIGN4PSI3MDAiIGN5PSIzOTkiIHI9IjYyIiBmaWxsPSIjYjliZmM0Ii8+PGNpcmNsZSBjeD0iODUwIiBjeT0iNTkwIiByPSI2MiIgZmlsbD0iIzY2YTU5MCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNjYpIj4gPHBhdGggZD0iTTQzMiAzMDAgaDEyMCBsNjAgNjAgdjE5MCBhMjIgMjIgMCAwIDEgLTIyIDIyIGgtMTU4IGEyMiAyMiAwIDAgMSAtMjIgLTIyIHYtMjI4IGEyMiAyMiAwIDAgMSAyMiAtMjJ6IiBmaWxsPSIjM2Y3YTY2Ii8+IDxwYXRoIGQ9Ik01NTIgMzAwIGw2MCA2MCBoLTQ0IGExNiAxNiAwIDAgMSAtMTYgLTE2eiIgZmlsbD0iIzY2YTU5MCIvPiA8cmVjdCB4PSI0NDYiIHk9IjQwMCIgd2lkdGg9IjEzMiIgaGVpZ2h0PSIxOCIgcng9IjkiIGZpbGw9IiNmZmYiLz4gPHJlY3QgeD0iNDQ2IiB5PSI0NDIiIHdpZHRoPSIxMzIiIGhlaWdodD0iMTgiIHJ4PSI5IiBmaWxsPSIjZmZmIi8+IDxyZWN0IHg9IjQ0NiIgeT0iNDg0IiB3aWR0aD0iODQiIGhlaWdodD0iMTgiIHJ4PSI5IiBmaWxsPSIjZmZmIi8+IDwvZz4gPHJlY3QgeD0iMjEyIiB5PSI3NjAiIHdpZHRoPSI2MDAiIGhlaWdodD0iOTYiIHJ4PSI0OCIgZmlsbD0iIzNmN2E2NiIvPiA8dGV4dCB4PSI1MTIiIHk9IjgzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkxpYmVyYXRpb24gU2FucyIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSI3NCIgZmlsbD0iI2ZmZiI+QXVzdGVpbGVuPC90ZXh0Pjwvc3ZnPg==">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--sep:rgba(60,60,67,.18);--sub:rgba(60,60,67,.6);--acc:#3f7a66;--fill:#e9e9eb}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--sep:rgba(84,84,88,.6);--sub:rgba(235,235,245,.6);--acc:#66a590;--fill:#2c2c2e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:640px;margin:0 auto;padding:44px 20px 64px}
+.app{display:flex;align-items:center;gap:16px}
+.app img{width:72px;height:72px;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0}
+.lead{color:var(--sub);margin:2px 0 0}
+h2{font-size:13px;font-weight:400;color:var(--sub);text-transform:uppercase;letter-spacing:.02em;margin:32px 16px 7px}
+.list{background:var(--card);border-radius:10px;overflow:hidden}
+.row{display:flex;gap:14px;padding:12px 16px;position:relative;align-items:flex-start}
+.row+.row:before{content:"";position:absolute;top:0;left:52px;right:0;border-top:.5px solid var(--sep)}
+.pick{align-items:center}.pick span{flex:1}
+select{font:inherit;color:var(--sub);background:none;border:0;text-align:right;text-align-last:right;-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:18px;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 6px center,right 1px center;background-size:5px 5px;background-repeat:no-repeat}
+.n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;margin-top:1px}
+kbd{font:inherit;font-size:15px;background:var(--fill);border-radius:5px;padding:0 5px}
+.foot{font-size:13px;color:var(--sub);margin:7px 16px 0}
+.note{margin:12px 0 0;padding:12px 16px;border-radius:10px;background:var(--card);border-left:4px solid #f2cf5b;font-size:15px}
+.btns{display:flex;gap:10px;margin-top:16px}
+button,a.drag{flex:1;font:inherit;font-weight:600;padding:14px;border-radius:12px;border:0;cursor:pointer;text-align:center;text-decoration:none}
+button{background:var(--acc);color:#fff}button:disabled{opacity:.4}
+a.drag{background:var(--card);color:var(--acc);cursor:grab}
+#msg{text-align:center;font-size:15px;color:var(--sub);min-height:1.4em;margin:10px 0 0}
+textarea{position:absolute;left:-9999px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="app"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPiA8cmVjdCByeD0iMCIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0xNTcgNzAwIEEzNTUgMzU1IDAgMCAxIDg2NyA3MDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2VlZjBmMiIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMTc0IiBjeT0iNTkwIiByPSI2MiIgZmlsbD0iI2IyNWE1ZiIvPjxjaXJjbGUgY3g9IjMyNCIgY3k9IjM5OSIgcj0iNjIiIGZpbGw9IiNmMmNmNWIiLz48Y2lyY2xlIGN4PSI3MDAiIGN5PSIzOTkiIHI9IjYyIiBmaWxsPSIjYjliZmM0Ii8+PGNpcmNsZSBjeD0iODUwIiBjeT0iNTkwIiByPSI2MiIgZmlsbD0iIzY2YTU5MCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNjYpIj4gPHBhdGggZD0iTTQzMiAzMDAgaDEyMCBsNjAgNjAgdjE5MCBhMjIgMjIgMCAwIDEgLTIyIDIyIGgtMTU4IGEyMiAyMiAwIDAgMSAtMjIgLTIyIHYtMjI4IGEyMiAyMiAwIDAgMSAyMiAtMjJ6IiBmaWxsPSIjM2Y3YTY2Ii8+IDxwYXRoIGQ9Ik01NTIgMzAwIGw2MCA2MCBoLTQ0IGExNiAxNiAwIDAgMSAtMTYgLTE2eiIgZmlsbD0iIzY2YTU5MCIvPiA8cmVjdCB4PSI0NDYiIHk9IjQwMCIgd2lkdGg9IjEzMiIgaGVpZ2h0PSIxOCIgcng9IjkiIGZpbGw9IiNmZmYiLz4gPHJlY3QgeD0iNDQ2IiB5PSI0NDIiIHdpZHRoPSIxMzIiIGhlaWdodD0iMTgiIHJ4PSI5IiBmaWxsPSIjZmZmIi8+IDxyZWN0IHg9IjQ0NiIgeT0iNDg0IiB3aWR0aD0iODQiIGhlaWdodD0iMTgiIHJ4PSI5IiBmaWxsPSIjZmZmIi8+IDwvZz4gPHJlY3QgeD0iMjEyIiB5PSI3NjAiIHdpZHRoPSI2MDAiIGhlaWdodD0iOTYiIHJ4PSI0OCIgZmlsbD0iIzNmN2E2NiIvPiA8dGV4dCB4PSI1MTIiIHk9IjgzMiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkxpYmVyYXRpb24gU2FucyIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSI3NCIgZmlsbD0iI2ZmZiI+QXVzdGVpbGVuPC90ZXh0Pjwvc3ZnPg==" alt=""><div><h1>Austeilen</h1><p class="lead">für ByCS-Drive</p></div></div>
+  <p class="lead" style="margin-top:20px">Ein Lesezeichen, das in ByCS-Drive ein Fenster öffnet: Schüler-Spaces anlegen, Ordner bei allen Schülern anlegen und Dateien nummeriert austeilen.</p>
+
+  <h2>Mein Gerät</h2>
+  <div class="list"><label class="row pick"><span>Browser und Gerät</span>
+    <select id="dev">
+      <optgroup label="PC / Mac">
+        <option value="edge-pc">Edge – PC</option>
+        <option value="chrome-pc">Chrome – PC</option>
+        <option value="firefox-pc">Firefox – PC</option>
+        <option value="safari-mac">Safari – Mac</option>
+      </optgroup>
+      <optgroup label="iPad">
+        <option value="safari-ipad">Safari – iPad</option>
+        <option value="edge-ipad">Edge – iPad</option>
+        <option value="chrome-ipad">Chrome – iPad</option>
+        <option value="firefox-ipad">Firefox – iPad</option>
+      </optgroup>
+    </select></label></div>
+
+  <div class="btns"><button id="cp" disabled>Code kopieren</button><a class="drag" id="dr" href="#" draggable="true">Austeilen</a></div>
+  <p id="msg">Code wird vorbereitet …</p>
+  <textarea id="bm" readonly></textarea>
+
+  <h2>Einmal einrichten</h2>
+  <div class="list" id="setup"></div>
+  <div class="note" id="note" hidden></div>
+
+  <h2>Benutzen</h2>
+  <div class="list" id="use"></div>
+  <p class="foot">Schüler-Spaces heißen „Klasse – Name“, z. B. „9b – Anna Muster“. Daran erkennt das Werkzeug die Klassen. Ausgeteilte Dateien bekommen die nächste freie Nummer im Ordner. Was ein Schüler schon hat, wird übersprungen – Schülerarbeiten werden nie überschrieben.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/terser@5.31.6/dist/bundle.min.js"></script>
+<script>
+(async () => {
+  const $ = s => document.getElementById(s);
+  const a = '<span style="color:var(--sub)"> → </span>';
+  const drag = bar => [`Leiste einblenden: <kbd>${bar}</kbd>`, 'Den Knopf <b>Austeilen</b> oben in die Leiste ziehen.'];
+  const useBar = ['ByCS-Drive öffnen und anmelden.', 'In der Leiste auf <b>Austeilen</b> klicken.'];
+  const useBox = ['ByCS-Drive öffnen und anmelden.', 'In die Adressleiste tippen, „Austeilen“ schreiben und den Favoriten aus den Vorschlägen wählen.'];
+  const edit = (add, list) => ['Oben auf <b>Code kopieren</b> tippen.', add, `${list}${a}„Austeilen“ bearbeiten: Adresse löschen und Code einfügen.`];
+  const G = {
+    'edge-pc':   { setup: drag('Strg + Umschalt + B'), use: useBar, pc: 1 },
+    'chrome-pc': { setup: drag('Strg + Umschalt + B'), use: useBar, pc: 1 },
+    'firefox-pc':{ setup: drag('Strg + Umschalt + B'), use: useBar, pc: 1 },
+    'safari-mac':{ setup: drag('⌘ + Umschalt + B'), use: useBar, pc: 1 },
+    'safari-ipad': { setup: [...edit(`Teilen${a}<b>Zu Favoriten hinzufügen</b>, Name „Austeilen“.`, `Lesezeichen${a}Favoriten${a}Bearbeiten`),
+                     `Einstellungen${a}Apps${a}Safari${a}<b>Favoritenleiste</b> einschalten.`],
+                     use: ['ByCS-Drive in Safari öffnen und anmelden.', 'In der Favoritenleiste auf <b>Austeilen</b> tippen.'] },
+    'edge-ipad':   { setup: edit(`Stern in der Adressleiste${a}<b>Zu Favoriten hinzufügen</b>, Name „Austeilen“.`, `Menü${a}Favoriten`), use: useBox,
+                     note: 'Edge am iPad führt Favoriten mit Code nicht immer aus. Passiert nichts, nimm Safari.' },
+    'chrome-ipad': { setup: edit(`Menü <b>⋯</b>${a}<b>Lesezeichen hinzufügen</b>, Name „Austeilen“.`, `Menü${a}Lesezeichen`), use: useBox,
+                     note: 'In Chrome am iPad startet das Lesezeichen nur über die Adressleiste, nicht aus der Lesezeichenliste.' },
+    'firefox-ipad':{ setup: ['Firefox am iPad kann keine Lesezeichen mit Code ausführen.'], use: ['Bitte <b>Safari</b> verwenden – im Menü oben „Safari – iPad“ wählen.'],
+                     note: 'Grund: Apple lässt Firefox auf dem iPad keine eigenen Lesezeichen-Skripte starten.' }
+  };
+  const rows = l => l.map((t, i) => `<div class="row"><span class="n">${i + 1}</span><span>${t}</span></div>`).join('');
+  function show() {
+    const g = G[$('dev').value];
+    $('setup').innerHTML = rows(g.setup); $('use').innerHTML = rows(g.use);
+    $('note').hidden = !g.note; $('note').textContent = g.note || '';
+    $('dr').hidden = !g.pc;
+    try { localStorage.setItem('austeilen.geraet', $('dev').value); } catch (e) {}
+  }
+  // Gerät erraten
+  const ua = navigator.userAgent, ipad = /iPad|iPhone/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const br = /EdgiOS|Edg\//.test(ua) ? 'edge' : /FxiOS|Firefox/.test(ua) ? 'firefox' : /CriOS|Chrome/.test(ua) ? 'chrome' : 'safari';
+  let guess = ipad ? br + '-ipad' : br === 'safari' ? 'safari-mac' : br + '-pc';
+  try { guess = localStorage.getItem('austeilen.geraet') || guess; } catch (e) {}
+  $('dev').value = G[guess] ? guess : 'edge-pc';
+  $('dev').onchange = show; show();
+
+  // Lesezeichen-Code bauen
+  try {
+    let code = await (await fetch('austeilen.js', { cache: 'no-cache' })).text();
+    try { code = (await Terser.minify(code)).code || code; } catch (e) {}
+    $('bm').value = 'javascript:' + encodeURIComponent(code);
+    $('dr').href = $('bm').value; $('cp').disabled = false; $('msg').textContent = '';
+  } catch (e) { $('msg').textContent = 'Der Code konnte nicht geladen werden. Bitte Seite neu laden.'; }
+  $('dr').onclick = e => { e.preventDefault(); $('msg').textContent = 'In die Lesezeichenleiste ziehen – nicht anklicken.'; };
+  $('cp').onclick = async () => {
+    try { await navigator.clipboard.writeText($('bm').value); }
+    catch (e) { $('bm').select(); document.execCommand('copy'); }
+    $('msg').textContent = 'Kopiert ✓';
+  };
+})();
+</script>
+</body>
+</html>
