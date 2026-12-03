@@ -116,20 +116,28 @@
 *{box-sizing:border-box;margin:0;font:inherit;color:inherit}
 .dim{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:2147483646;animation:f .2s}
 .sheet{--bg:#f2f2f7;--card:#fff;--fill:#e9e9eb;--sep:rgba(60,60,67,.18);--label:#000;--sub:rgba(60,60,67,.6);--blue:#007aff;--red:#ff3b30;--green:#34c759;--seg:#fff;
-  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,100vw - 24px);height:min(760px,100vh - 24px);
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1040px,100vw - 24px);height:min(640px,100vh - 24px);
   background:var(--bg);color:var(--label);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);z-index:2147483647;
   display:flex;flex-direction:column;overflow:hidden;font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;animation:u .25s cubic-bezier(.2,.8,.2,1)}
 @media (prefers-color-scheme:dark){.sheet{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--sep:rgba(84,84,88,.6);--label:#fff;--sub:rgba(235,235,245,.6);--blue:#0a84ff;--red:#ff453a;--green:#30d158;--seg:#636366}}
-@media (max-width:600px){.sheet{width:100vw;height:100vh;border-radius:0}}
+@media (max-width:760px){.sheet{width:100vw;height:100vh;border-radius:0}main{overflow:auto}.cols{display:block!important;height:auto!important}.col{overflow:visible!important}}
 @keyframes f{from{opacity:0}}@keyframes u{from{opacity:0;transform:translate(-50%,-46%)}}
-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 16px 10px}
-header b{font-weight:600}header button{justify-self:end}
-.seg{display:flex;margin:0 16px 8px;padding:2px;background:var(--fill);border-radius:9px}
-.seg button{flex:1;padding:6px;border-radius:7px;font-size:14px;font-weight:500;color:var(--label)}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 20px 12px;border-bottom:.5px solid var(--sep)}
+header b{font-weight:700;font-size:19px;display:flex;align-items:center;gap:10px}header b i{width:28px;height:28px;border-radius:7px;background:#3f7a66;color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px}
+header>button{justify-self:end;font-weight:600}
+.seg{display:flex;padding:2px;background:var(--fill);border-radius:9px;min-width:360px}
+.seg button{flex:1;padding:6px 18px;border-radius:7px;font-size:15px;font-weight:500;color:var(--label)}
 .seg .on{background:var(--seg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-main{flex:1;overflow:auto;padding:8px 16px 32px}
-h3{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.02em;margin:22px 16px 7px}
+main{flex:1;min-height:0;overflow:hidden;padding:6px 20px 18px}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;height:100%}
+.col{display:flex;flex-direction:column;min-height:0;overflow:auto}
+.grow{flex:1 1 auto;min-height:60px;overflow:auto}
+.push{margin-top:auto!important}
+[hidden]{display:none!important}#files:empty{display:none}
+#out{display:flex;flex-direction:column;min-height:0;flex:0 1 auto}#out #log{overflow:auto;max-height:180px}
+h3{font-size:13px;color:var(--sub);text-transform:uppercase;letter-spacing:.02em;margin:14px 4px 6px}
+.col>h3:first-child{margin-top:6px}
 .foot{font-size:13px;color:var(--sub);margin:7px 16px 0}
 .list{background:var(--card);border-radius:10px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 16px;position:relative}
@@ -151,8 +159,8 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
 .sw{flex:none;position:relative;width:51px;height:31px;-webkit-appearance:none;appearance:none;background:var(--fill);border-radius:16px;transition:.2s;cursor:pointer}
 .sw:checked{background:var(--green)}.sw:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s}
 .sw:checked:after{left:22px}
-.big{display:block;width:100%;margin-top:24px;padding:14px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600}
-.drop{border:1.5px dashed var(--sep);border-radius:10px;padding:22px;text-align:center;color:var(--sub);cursor:pointer;background:var(--card)}
+.big{display:block;width:100%;margin-top:16px;padding:14px;flex:none;border-radius:12px;background:var(--blue);color:#fff;font-weight:600}
+.drop{flex:none;min-height:150px;display:grid;place-content:center;gap:6px;border:1.5px dashed var(--sep);border-radius:12px;padding:26px;text-align:center;color:var(--sub);cursor:pointer;background:var(--card)}
 .drop.hot{border-color:var(--blue);color:var(--blue)}
 .bar{height:4px;border-radius:2px;background:var(--fill);margin-top:16px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
 .ok{color:var(--green)}.err{color:var(--red)}.sub{color:var(--sub);font-size:15px}
@@ -161,8 +169,7 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
 </style>
 <div class="dim"></div>
 <div class="sheet">
-  <header><span></span><b>Austeilen</b><button id="x">Fertig</button></header>
-  <div class="seg"><button data-v="a" class="on">Austeilen</button><button data-v="o">Ordner</button><button data-v="s">Schüler</button></div>
+  <header><b><i>⇪</i>Austeilen</b><div class="seg"><button data-v="a" class="on">Austeilen</button><button data-v="o">Ordner</button><button data-v="s">Schüler</button></div><button id="x">Fertig</button></header>
   <main></main>
 </div>`;
   const $ = s => root.querySelector(s), main = $('main');
@@ -179,8 +186,7 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
   const bindClass = (id, after) => { const s = $('#' + id); if (s) s.onchange = () => { klasse = s.value; store.set('klasse', klasse); after(); }; };
   const progress = () => {
     $('#out')?.remove();
-    main.insertAdjacentHTML('beforeend', '<div id="out"><div class="bar"><i></i></div><h3>Ergebnis</h3><div class="list" id="log"></div></div>');
-    $('#out').scrollIntoView({ behavior: 'smooth' });
+    ($('#right') || main).insertAdjacentHTML('beforeend', '<div id="out"><div class="bar"><i></i></div><h3>Ergebnis</h3><div class="list" id="log"></div></div>');
     return { bar: $('.bar i'), log: $('#log') };
   };
   const line = (log, text, cls = '') => log.insertAdjacentHTML('beforeend', `<div class="row"><span class="${cls}">${esc(text)}</span></div>`);
@@ -196,20 +202,21 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
   /* ---------- 1 · Austeilen ---------- */
   let files = [], ziel = store.get('ziel', ''), nummer = store.get('nummer', true), pdfImg = store.get('pdf', true);
   VIEWS.a = async () => {
-    main.innerHTML = `
+    main.innerHTML = `<div class="cols"><div class="col">
       <h3>Dateien</h3>
-      <div class="drop" id="drop">Dateien hierher ziehen oder <button class="act">auswählen</button></div>
+      <div class="drop" id="drop"><span style="font-size:34px;line-height:1">📄</span><span>Dateien hierher ziehen oder <button class="act">auswählen</button></span></div>
       <input type="file" id="fi" multiple hidden>
-      <div class="list" id="files" style="margin-top:8px"></div>
-      <div class="list" id="pdfRow" style="margin-top:8px" hidden><div class="row"><span>Bilder als PDF austeilen</span><input type="checkbox" class="sw" id="pdf"${pdfImg ? ' checked' : ''}></div></div>
+      <div class="list grow" id="files" style="margin-top:8px"></div>
+      <div class="list" id="pdfRow" style="margin-top:8px;flex:none" hidden><div class="row"><span>Bilder als PDF austeilen</span><input type="checkbox" class="sw" id="pdf"${pdfImg ? ' checked' : ''}></div></div>
       <p class="foot" id="fhint" hidden>Namen antippen zum Ändern – so heißt die Datei dann bei den Schülern. Word, Excel &amp; Co. vorher mit <a href="https://claude.ai/artifact/3zAnfo6jV8zyZcE8WgRez6" target="_blank" rel="noopener" style="color:var(--blue)">In PDF umwandeln</a> in PDF verwandeln.</p>
+      </div><div class="col" id="right">
       <h3>An</h3><div class="list">${classRow('cls')}</div>
       <h3>In Ordner</h3>
       <div class="list"><div class="row"><span>Ordner</span><select id="ziel"><option>lade …</option></select></div>
         <div class="row" id="zielPfad" style="min-height:0;padding-top:0;color:var(--sub);font-size:14px"></div>
         <div class="row"><span>Fortlaufend nummerieren</span><input type="checkbox" class="sw" id="num"${nummer ? ' checked' : ''}></div></div>
       <p class="foot" id="bsp"></p>
-      <button class="big" id="go"></button>`;
+      <button class="big" id="go"></button></div></div>`;
     const fi = $('#fi'), drop = $('#drop');
     drop.onclick = () => fi.click();
     fi.onchange = () => { add([...fi.files]); fi.value = ''; };
@@ -301,12 +308,13 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
   /* ---------- 2 · Ordner ---------- */
   VIEWS.o = () => {
     const save = () => store.set('ordner', tree);
-    main.innerHTML = `
-      <h3>Ordnerstruktur</h3><div class="list" id="tree"></div>
+    main.innerHTML = `<div class="cols"><div class="col">
+      <h3>Ordnerstruktur</h3><div class="list grow" id="tree"></div>
       <p class="foot">Name antippen zum Ändern · <b style="color:var(--green)">+</b> legt darin einen Unterordner an – beliebig viele Ebenen · ▾ klappt ein. Gespeichert wird auf diesem Gerät.</p>
+      </div><div class="col" id="right">
       <h3>Anlegen in</h3><div class="list">${classRow('cls')}</div>
       <p class="foot">Es werden nur fehlende Ordner ergänzt. Nichts wird gelöscht oder umbenannt.</p>
-      <button class="big" id="go"></button>`;
+      <button class="big" id="go"></button></div></div>`;
     const zu = new WeakSet();   // eingeklappte Ordner
     const at = id => { const ix = id.split('.').map(Number); let arr = tree; ix.slice(0, -1).forEach(i => arr = arr[i].kids); const i = ix.at(-1); return { arr, n: arr[i], i }; };
     const render = focus => {
@@ -350,20 +358,21 @@ input.t{flex:1}input.t::placeholder{color:var(--sub)}
   /* ---------- 3 · Schüler ---------- */
   let picked = new Map();
   VIEWS.s = () => {
-    main.innerHTML = `
+    main.innerHTML = `<div class="cols"><div class="col">
       <h3>Klasse</h3><div class="list"><div class="row"><span>Name der Klasse</span><input class="t" id="kl" placeholder="z. B. 9b" style="text-align:right" value="${esc(klasse)}"></div></div>
       <p class="foot">Jeder Schüler bekommt einen eigenen Space „Klasse – Name“ und darf darin bearbeiten.</p>
       <h3>Schüler suchen</h3>
       <div class="search"><span class="sub">⌕</span><input class="t" id="q" placeholder="Name oder Klassengruppe" enterkeyhint="search"></div>
-      <div class="list" id="res" style="margin-top:8px" hidden></div>
-      <h3 id="selh">Ausgewählt</h3><div class="list" id="sel"></div>
-      <div class="list" style="margin-top:22px"><div class="row"><span>Ordnerstruktur gleich anlegen</span><input type="checkbox" class="sw" id="mk" checked></div></div>
-      <button class="big" id="go"></button>`;
+      <div class="list grow" id="res" style="margin-top:8px" hidden></div>
+      </div><div class="col" id="right">
+      <h3 id="selh">Ausgewählt</h3><div class="list grow" id="sel"></div>
+      <div class="list" style="margin-top:12px;flex:none"><div class="row"><span>Ordnerstruktur gleich anlegen</span><input type="checkbox" class="sw" id="mk" checked></div></div>
+      <button class="big" id="go"></button></div></div>`;
     const q = $('#q'), res = $('#res');
     const render = () => {
       $('#selh').textContent = `Ausgewählt (${picked.size})`;
       $('#sel').innerHTML = picked.size ? [...picked].map(([id, n]) => `<div class="row"><button class="minus" data-id="${esc(id)}">−</button><span>${esc(n)}</span></div>`).join('')
-        : '<p class="empty">Noch niemand – oben suchen und antippen.</p>';
+        : '<p class="empty">Noch niemand – links suchen und hinzufügen.</p>';
       $('#sel').querySelectorAll('.minus').forEach(b => b.onclick = () => { picked.delete(b.dataset.id); render(); });
       const b = $('#go'); b.textContent = picked.size ? `${picked.size} Schüler anlegen` : 'Schüler anlegen'; b.disabled = !picked.size;
     };
